@@ -1,16 +1,16 @@
 # Final Project
 
-**Team Number:**
+**Team Number:t18**
 
 **Team Name:**
 
-| Team Member Name | Email Address       |
-|------------------|---------------------|
-| [Name 1]         | [Email 1]           |
-| [Name 2]         | [Email 2]           |
-| [Name 3]         | [Email 3]           |
+| Team Member Name       | Email Address                   |
+|------------------------|---------------------------------|
+| Saumari Negron-Santos  | snegrons@engineering.upenn.edu  |
+| Chuanxiang Xu          | shanexu@engineering.upenn.edu   |
+| Yingbo Leng            | ybleng@engineering.upenn.edu    |
 
-**GitHub Repository URL:**
+**GitHub Repository URL: https://github.com/upenn-embedded/final-project-t18.git **
 
 **GitHub Pages Website URL:** [for final submission]*
 
