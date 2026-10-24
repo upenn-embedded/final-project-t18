@@ -17,9 +17,9 @@
 ## Final Project Proposal
 
 ### 1. Abstract
-
+A low-cost interaction companion robot that integrates simple movement, wireless smartphone control, and environmental sensing.
 ### 2. Motivation
-
+This project aims to develop a low-cost companion robot that can be controlled remotely using a smartphone. It allows users to move the robot around the home and check on their cats or dogs when they are away. The robot can also use sensors to monitor the surrounding environment. This project provides a simple and affordable way to interact with pets and keep an eye on them remotely.
 ### 3. System Block Diagram
 
 ### 4. Design Sketches
@@ -28,46 +28,70 @@
 
 **5.1 Definitions, Abbreviations**
 
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
+- **ADC:** Analog-to-Digital Converter
+- **I2C:** Inter-Integrated Circuit
+- **PWM:** Pulse-Width Modulation
+- **SPI:** Serial Peripheral Interface
+- **ToF:** Time-of-Flight Distance Sensing
+- **UART:** Universal Asynchronous Receiver-Transmitter
+
 
 **5.2 Functionality**
 
 | ID     | Description                                                                                                                                                                                                              |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds                                                                                                                 |
-| SRS-02 | The distance sensor shall operate and report values at least every .5 seconds.                                                                                                                                           |
-| SRS-03 | Upon non-nominal distance detected (i.e., the trap mechanism has changed at least 10 cm from the nominal range), the system shall be able to detect the change and alert the user in a timely manner (within 5 seconds). |
-| SRS-04 | Upon a request from the user, the system shall get an image from the internal camera and upload the image to the user system within 10s.                                                                                 |
+| SRS-01 | The software shall control wheel motor speeds via dual-channel PWM output.                                                                                                                |
+| SRS-02 | The software shall poll the VL53L0X ToF distance sensor over I2C at 20 Hz.                                                                                                                                           |
+| SRS-03 | The software shall receive smartphone driving inputs over a Wi-Fi WebSocket. |
+| SRS-04 | The software shall read battery voltage via ADC and cut motor power if voltage drops below 6.4 V.                                                                                  |
 
 ### 6. Hardware Requirements Specification (HRS)
 
 **6.1 Definitions, Abbreviations**
 
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
+- **DC:** Direct Current
+- **LCD:** Liquid Crystal Display
+- **LiPo:** Lithium Polymer Battery
+- **MCU:** Microcontroller Unit
+
 
 **6.2 Functionality**
 
 | ID     | Description                                                                                                                        |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. |
-| HRS-02 | A noisemaker shall be inside the trap with a strength of at least 55 dB.                                                           |
-| HRS-03 | An electronic motor shall be used to reset the trap remotely and have a torque of 40 Nm in order to reset the trap mechanism.      |
-| HRS-04 | A camera sensor shall be used to capture images of the trap interior. The resolution shall be at least 480p.                       |
+| HRS-01 | The motor driver shall supply up to 1.2A per motor channel based on control signals from the PWM outputs. |
+| HRS-02 | The distance sensor shall detect obstacles up to 100 cm away to provide range data for software-driven motor speed adjustments and emergency stops.                                                          |
+| HRS-03 | The screen shall have a resolution of at least 128 x 160 pixels to display real-time status updates received from the wireless control connection.       |
+| HRS-04 | The battery pack shall power the robot for at least 45 minutes while allowing continuous voltage sensing for low-voltage shutdown logic.                       |
 
 ### 7. Bill of Materials (BOM)
 
 
 ### 8. Final Demo Goals
-
+1. **Scanning & Mapping:** The robot sweeps the distance sensor 180° and draws surrounding obstacles on the LCD screen.
+2. **Phone Control:** The robot connects to a smartphone over Wi-Fi for wireless steering controls.
+3. **Low Power Protection:** The robot measures battery level and automatically stops the motors when the battery is low.
 
 ### 9. Sprint Planning
 
 | Milestone  | Functionality Achieved | Distribution of Work |
 | ---------- | ---------------------- | -------------------- |
-| Sprint #1  |                        |                      |
-| Sprint #2  |                        |                      |
-| MVP Demo   |                        |                      |
-| Final Demo |                        |                      |
+| Sprint #1  |Build chassis, test motor movement, read distance sensor.                        |      Hardware: Frame & motor setup.
+
+
+
+Software: Motor PWM & sensor driver.                |
+| Sprint #2  |Set up LCD screen graphics, create phone control page over Wi-Fi.                         |    Hardware: Wiring & power regulation.
+
+
+
+Software: LCD display & WebSockets.                  |
+| MVP Demo   |Basic driving via phone control with working obstacle detection.                         |     Team: System integration & driving tests.                 |
+| Final Demo |Full autonomous navigation, real-time map drawing, polished frame.                       |  Hardware: Chassis cleanup & wire management.
+
+
+
+Software: Code optimization & bug fixes.                    |
 
 **This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
 
