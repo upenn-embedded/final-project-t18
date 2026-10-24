@@ -76,22 +76,10 @@ This project aims to develop a low-cost companion robot that can be controlled r
 
 | Milestone  | Functionality Achieved | Distribution of Work |
 | ---------- | ---------------------- | -------------------- |
-| Sprint #1  |Build chassis, test motor movement, read distance sensor.                        |      Hardware: Frame & motor setup.
-
-
-
-Software: Motor PWM & sensor driver.                |
-| Sprint #2  |Set up LCD screen graphics, create phone control page over Wi-Fi.                         |    Hardware: Wiring & power regulation.
-
-
-
-Software: LCD display & WebSockets.                  |
+| Sprint #1  |Build chassis, test motor movement, read distance sensor.                        |      Hardware: Frame & motor setup.Software: Motor PWM & sensor driver.                |
+| Sprint #2  |Set up LCD screen graphics, create phone control page over Wi-Fi.                         |    Hardware: Wiring & power regulation.Software: LCD display & WebSockets.                  |
 | MVP Demo   |Basic driving via phone control with working obstacle detection.                         |     Team: System integration & driving tests.                 |
-| Final Demo |Full autonomous navigation, real-time map drawing, polished frame.                       |  Hardware: Chassis cleanup & wire management.
-
-
-
-Software: Code optimization & bug fixes.                    |
+| Final Demo |Full autonomous navigation, real-time map drawing, polished frame.                       |  Hardware: Chassis cleanup & wire management.Software: Code optimization & bug fixes.                    |
 
 **This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
 
