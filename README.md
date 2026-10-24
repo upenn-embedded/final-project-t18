@@ -65,7 +65,7 @@ This project aims to develop a low-cost companion robot that can be controlled r
 | HRS-04 | The battery pack shall power the robot for at least 45 minutes while allowing continuous voltage sensing for low-voltage shutdown logic.                       |
 
 ### 7. Bill of Materials (BOM)
-
+https://docs.google.com/spreadsheets/d/1IB_9Rgr07Buxv94Pj4_AfzhN02QaczzbMY2_OS08bLY/edit?usp=sharing
 
 ### 8. Final Demo Goals
 1. **Scanning & Mapping:** The robot sweeps the distance sensor 180° and draws surrounding obstacles on the LCD screen.
