@@ -25,7 +25,9 @@ The primary goal is to demonstrate the integration of embedded firmware, sensing
 
 ### 2. Motivation
 
-This project aims to develop a low-cost companion robot that can be controlled remotely using a smartphone. It allows users to move the robot around the home and check on their cats or dogs when they are away. The robot can also use sensors to monitor the surrounding environment. This project provides a simple and affordable way to interact with pets and keep an eye on them remotely.
+Interactive robots are increasingly used in educational, recreational, and personal applications. However, many existing robotic platforms rely on expensive hardware or complex software frameworks. So, NEXI aims to explore how a relatively inexpensive microcontroller can support useful robotic behavior and interactive functionality.
+Overall, it will not be a conventional remote-controlled vehicle; we want to create a small robot capable of interacting with its environment and communicating its internal state to users.
+
 
 ### 3. System Block Diagram
 
@@ -173,6 +175,7 @@ The following represents a list of additional components the project needs.
 | Protection and filtering components | As needed |
 
 A link to the official BOM is given below:
+
 https://docs.google.com/spreadsheets/d/1IB_9Rgr07Buxv94Pj4_AfzhN02QaczzbMY2_OS08bLY/edit?usp=sharing
 
 ### 8. Final Demo Goals
