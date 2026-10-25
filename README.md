@@ -103,12 +103,13 @@ NEXI will feature a compact two-wheel differential drive chassis with a front-fa
 
 **5.2 Functionality**
 
-| ID     | Description                                                                                                                                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SRS-01 | The software shall control wheel motor speeds via dual-channel PWM output.                                                                                                                |
-| SRS-02 | The software shall poll the VL53L0X ToF distance sensor over I2C at 20 Hz.                                                                                                                                           |
-| SRS-03 | The software shall receive smartphone driving inputs over a Wi-Fi WebSocket. |
-| SRS-04 | The software shall read battery voltage via ADC and cut motor power if voltage drops below 6.4 V.                                                                                  |
+| ID     | Software Requirement                                                                                   | Validation Method                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| SRS-01 | The software shall control wheel motor speeds via dual-channel PWM output.                             | Send each command and verify the motor response.                   |
+| SRS-02 | The software shall poll the VL53L0X ToF distance sensor over I2C at 20 Hz.                             | Place obstacles on different sides of the robot.                   |
+| SRS-03 | The software shall receive smartphone driving inputs over Wi-Fi.                                       | Send commands from the smartphone and test results and connection. |
+| SRS-04 | The robot shall respond to ambient light or orientation changes through a visible or audible behavior. | Change lighting and tilt conditions while recording the response.  |                                                                       |
+These requirements will be validated through repeated functional tests, timing measurements, and demonstrations.
 
 ### 6. Hardware Requirements Specification (HRS)
 
