@@ -22,6 +22,8 @@ A low-cost interaction companion robot that integrates simple movement, wireless
 This project aims to develop a low-cost companion robot that can be controlled remotely using a smartphone. It allows users to move the robot around the home and check on their cats or dogs when they are away. The robot can also use sensors to monitor the surrounding environment. This project provides a simple and affordable way to interact with pets and keep an eye on them remotely.
 ### 3. System Block Diagram
 
+![Block_Diagram](system_architecture.png)
+
 ### 4. Design Sketches
 
 ### 5. Software Requirements Specification (SRS)
