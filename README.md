@@ -181,16 +181,32 @@ https://docs.google.com/spreadsheets/d/1IB_9Rgr07Buxv94Pj4_AfzhN02QaczzbMY2_OS08
 ### 8. Final Demo Goals
 1. **Scanning & Mapping:** The robot sweeps the distance sensor 180° and draws surrounding obstacles on the LCD screen.
 2. **Phone Control:** The robot connects to a smartphone over Wi-Fi for wireless steering controls.
-3. **Low Power Protection:** The robot measures battery level and automatically stops the motors when the battery is low.
+3. **LCD Display** Changes in ambient lighting or physical orientation trigger facial expressions and sound responses.
+4. **Low Power Protection:** The robot measures battery level and automatically stops the motors when the battery is low.
+
+The final demonstration will take place on a flat indoor surface with sufficient space for robot movement. Edge detection functionality will be tested using a controlled tabletop setup, equipped with physical protection to prevent the robot from accidentally falling off. All major functions will be demonstrated using the same integrated firmware.
+
 
 ### 9. Sprint Planning
 
 | Milestone  | Functionality Achieved | Distribution of Work |
 | ---------- | ---------------------- | -------------------- |
-| Sprint #1  |Build chassis, test motor movement, read distance sensor.                        |      Hardware: Frame & motor setup.Software: Motor PWM & sensor driver.                |
+| Sprint #1  |Build chassis, test motor movement, read distance sensor.                        |      Hardware: Frame & motor setup. Software: Motor PWM & sensor driver.                |
 | Sprint #2  |Set up LCD screen graphics, create phone control page over Wi-Fi.                         |    Hardware: Wiring & power regulation.Software: LCD display & WebSockets.                  |
 | MVP Demo   |Basic driving via phone control with working obstacle detection.                         |     Team: System integration & driving tests.                 |
-| Final Demo |Full autonomous navigation, real-time map drawing, polished frame.                       |  Hardware: Chassis cleanup & wire management.Software: Code optimization & bug fixes.                    |
+| Final Demo |Full autonomous navigation, real-time map drawing, polished frame.                       |  Hardware: Chassis cleanup & wire management.Software: Code optimization & bug fixes.      
+
+
+**Distribution of work**
+
+| Team Role | Main Responsibilities                                                             |
+| --------- | --------------------------------------------------------------------------------- |
+| Member 1  | STM32 firmware architecture, timers, PWM, motor control                           |
+| Member 2  | Sensor integration, I²C, ADC, obstacle avoidance, safety                          |
+| Member 3  | Wireless communication, LCD, interaction design, power and mechanical integration |
+
+
+All team members will participate in debugging, testing, integration, and final documentation/demonstration to ensure a common understanding of the complete system.
 
 **This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
 
