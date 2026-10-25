@@ -192,8 +192,8 @@ The final demonstration will take place on a flat indoor surface with sufficient
 
 | Milestone  | Functionality Achieved | Distribution of Work |
 | ---------- | ---------------------- | -------------------- |
-| Sprint #1 (Nov 6th) |Build chassis, test motor movement, read distance sensor.                        |      Hardware: Frame & motor setup. Software: Motor PWM & sensor driver.                |
-| Sprint #2 (Nov 13th)  |Set up LCD screen graphics, create phone control page over Wi-Fi.                         |    Hardware: Wiring & power regulation.Software: LCD display & WebSockets.                  |
+| Sprint #1 (Nov 13th) |Build chassis, test motor movement, read distance sensor.                        |      Hardware: Frame & motor setup. Software: Motor PWM & sensor driver.                |
+| Sprint #2 (Nov 20th)  |Set up LCD screen graphics, create phone control page over Wi-Fi.                         |    Hardware: Wiring & power regulation.Software: LCD display & WebSockets.                  |
 | MVP Demo (Nov 20th)  |Basic driving via phone control with working obstacle detection.                         |     Team: System integration & driving tests.                 |
 | Final Demo |Full autonomous navigation, real-time map drawing, polished frame.                       |  Hardware: Chassis cleanup & wire management.Software: Code optimization & bug fixes.      
 
