@@ -80,6 +80,12 @@ The firmware will consist of the following:
 
 ### 4. Design Sketches
 
+#### Front View
+
+![Front_view](Front_view_sketch.jpeg)
+
+#### Top/ Internal View
+![Top_view](top_view.jpeg)
 
 ### 5. Software Requirements Specification (SRS)
 
