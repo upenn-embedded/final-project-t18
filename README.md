@@ -133,6 +133,46 @@ These requirements will be validated through repeated functional tests, timing m
 | HRS-05 | The battery pack shall power the robot for at least 45 minutes while allowing continuous voltage sensing for low-voltage shutdown logic.            | Run a continuous operation test and monitor system status.              |                  |
 
 ### 7. Bill of Materials (BOM)
+
+Our purchasing strategy is to reuse available laboratory components whenever possible.
+Components supplied by the university or already owned by the team will not be counted toward the additional purchasing budget.
+
+#### 7.1 Existing and University-Supplied Components
+| Component                     | Quantity  | Source                | Additional Cost |
+| ----------------------------- | --------- | --------------------- | --------------- |
+| STM32F411RE development board | 1         | University laboratory | $0              |
+| ESP32 Feather                 | 1         | Lab 4                 | $0              |
+| ST7735R LCD                   | 1         | Lab 4                 | $0              |
+| VL53L0X ToF sensor            | 1         | Existing hardware     | $0              |
+| LSM6DSO IMU                   | 1         | Lab 3                 | $0              |
+| Photoresistor                 | 1         | Lab 3                 | $0              |
+| Buzzer                        | 1         | Previous labs         | $0              |
+| Joystick                      | 1         | Lab 4                 | $0              |
+| LEDs and resistors            | As needed | Previous labs         | $0              |
+| Pushbutton                    | 1         | Previous labs         | $0              |
+| Breadboard and jumper wires   | As needed | Laboratory            | $0              |
+| 8×AA battery holder           | 1         | Existing hardware     | $0              |
+
+These components are treated as available at no additional purchasing cost. The team will confirm actual availability before finalizing the BOM.
+
+#### 7.2 Additional Components
+The following represents a list of additional components the project needs.
+| Component                           | Quantity  |
+| ----------------------------------- | --------- |
+| TT DC gear motors                   | 2         |
+| TT wheels                           | 2         |
+| TB6612FNG motor driver              | 1         |
+| SG92R micro servo                   | 1         |
+| QTR-HD-01A reflectance sensors      | 2         |
+| Passive caster                      | 1         |
+| 5V power regulator                  | 1         |
+| 6V motor power regulator            | 1         |
+| AA batteries                        | 8         |
+| Chassis materials                   | As needed |
+| Mounting hardware and connectors    | As needed |
+| Protection and filtering components | As needed |
+
+A link to the official BOM is given below:
 https://docs.google.com/spreadsheets/d/1IB_9Rgr07Buxv94Pj4_AfzhN02QaczzbMY2_OS08bLY/edit?usp=sharing
 
 ### 8. Final Demo Goals
