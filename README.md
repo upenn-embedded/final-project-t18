@@ -24,12 +24,18 @@ The project will reuse hardware from previous ESE5190 labs and components availa
 The primary goal is to demonstrate the integration of embedded firmware, sensing, motor control, wireless communication, and interactive behavior into a single functional robotic platform.
 
 ### 2. Motivation
+
 This project aims to develop a low-cost companion robot that can be controlled remotely using a smartphone. It allows users to move the robot around the home and check on their cats or dogs when they are away. The robot can also use sensors to monitor the surrounding environment. This project provides a simple and affordable way to interact with pets and keep an eye on them remotely.
+
 ### 3. System Block Diagram
+
+#### 3.1 Overall System Architecture
+The STM32F411RE will serve as the main controller, responsible for motor control, sensor processing, state management, and interactive behavior. And the ESP32 Feather will function as a wireless communication interface without executing the robot's primary application logic. Control commands and system status information will be exchanged through a serial connection, and the STM32 will remain responsible for the robot's main application logic and safety functions.
 
 ![Block_Diagram](system_architecture.png)
 
 ### 4. Design Sketches
+
 
 ### 5. Software Requirements Specification (SRS)
 
