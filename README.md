@@ -32,7 +32,51 @@ This project aims to develop a low-cost companion robot that can be controlled r
 #### 3.1 Overall System Architecture
 The STM32F411RE will serve as the main controller, responsible for motor control, sensor processing, state management, and interactive behavior. And the ESP32 Feather will function as a wireless communication interface without executing the robot's primary application logic. Control commands and system status information will be exchanged through a serial connection, and the STM32 will remain responsible for the robot's main application logic and safety functions.
 
-![Block_Diagram](system_architecture.png)
+![Block_Diagram](system_architecture.jpeg)
+
+#### 3.2 Hardware Interfaces
+The STM32F411RE will communicate with the ToF sensor and IMU through a shared I²C bus. The LCD will use SPI for display updates. Analog sensor outputs will be connected to the STM32's ADC channels. In addition, the motor driver and scanning servo will be controlled using PWM signals. The ESP32 Feather will exchange commands and status information with the STM32 through UART.
+
+| Hardware                | Communication Interface | Function                       |
+| ----------------------- | ----------------------- | ------------------------------ |
+| STM32F411RE             | Main MCU                | System control                 |
+| ESP32 Feather           | GPIO / UART             | Smartphone communication       |
+| VL53L0X                 | I²C                     | Obstacle detection             |
+| LSM6DSO                 | I²C                     | Motion and orientation sensing |
+| ST7735R LCD             | SPI                     | Facial expressions             |
+| Photoresistor           | ADC                     | Ambient light sensing          |
+| IR reflectance sensors  | ADC                     | Table-edge detection           |
+| Joystick                | ADC / GPIO              | Local control                  |
+| TB6612FNG               | PWM / GPIO              | Dual-motor control             |
+| SG92R servo             | PWM                     | Distance sensor scanning       |
+| Buzzer                  | Timer / GPIO            | Audio feedback                 |
+| LEDs                    | GPIO / PWM              | Status indication              |
+| Battery voltage monitor | ADC                     | Power monitoring               |
+
+The final GPIO and peripheral assignments will be determined after checking STM32 pin multiplexing and timer-channel availability.
+
+#### 3.3 Power Distribution
+NEXI will use an 8×AA battery pack with separate regulated power paths for the control electronics and motors. The final supply voltages will be determined based on the requirements of the selected development boards and peripheral devices.
+
+![Power_management](power_management.png)
+
+The logic and motor circuits will share a common ground. Decoupling capacitors and power filtering will be used to reduce voltage fluctuations caused by motor switching.
+The system will also monitor battery voltage through the STM32's ADC and implement software-based low-voltage protection to prevent unstable operation.
+
+#### 3.4 Firmware Architecture
+The STM32F411RE firmware will be written in bare-metal C, with peripheral configuration performed directly through registers.
+
+The firmware will consist of the following:
+
+| Module                  | Responsibility                                         |
+| ----------------------- | ------------------------------------------------------ |
+| System Manager          | System initialization and scheduling                   |
+| Motor Controller System | PWM generation and motor direction                     |
+| Sensor Manager          | ToF, IMU, ADC acquisition                              |
+| Wireless Interface      | Receive commands and transmit status                   |
+| Interaction             | LCD expressions, buzzer-emitting sounds, LEDs          |
+| Safety Manager          | Edge detection, tilt protection, communication timeout |
+| Power Manager           | Battery monitoring and power-related state transitions |
 
 ### 4. Design Sketches
 
