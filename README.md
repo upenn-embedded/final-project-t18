@@ -87,6 +87,8 @@ The firmware will consist of the following:
 #### Top/ Internal View
 ![Top_view](top_view.jpeg)
 
+NEXI will feature a compact two-wheel differential drive chassis with a front-facing LCD for displaying facial expressions. A servo-mounted ToF sensor will scan for obstacles. Two downward-facing IR sensors will detect tabletop edges. The main electronic components will be mounted inside the chassis, as shown in the figure above. 3D printing may be needed to do Nexi’s body and chassis.
+
 ### 5. Software Requirements Specification (SRS)
 
 **5.1 Definitions, Abbreviations**
