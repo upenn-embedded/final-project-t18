@@ -109,7 +109,10 @@ NEXI will feature a compact two-wheel differential drive chassis with a front-fa
 | SRS-02 | The software shall poll the VL53L0X ToF distance sensor over I2C at 20 Hz.                             | Place obstacles on different sides of the robot.                   |
 | SRS-03 | The software shall receive smartphone driving inputs over Wi-Fi.                                       | Send commands from the smartphone and test results and connection. |
 | SRS-04 | The robot shall respond to ambient light or orientation changes through a visible or audible behavior. | Change lighting and tilt conditions while recording the response.  |                                                                       |
+
+
 These requirements will be validated through repeated functional tests, timing measurements, and demonstrations.
+
 
 ### 6. Hardware Requirements Specification (HRS)
 
@@ -117,18 +120,17 @@ These requirements will be validated through repeated functional tests, timing m
 
 - **DC:** Direct Current
 - **LCD:** Liquid Crystal Display
-- **LiPo:** Lithium Polymer Battery
 - **MCU:** Microcontroller Unit
-
 
 **6.2 Functionality**
 
-| ID     | Description                                                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | The motor driver shall supply up to 1.2A per motor channel based on control signals from the PWM outputs. |
-| HRS-02 | The distance sensor shall detect obstacles up to 100 cm away to provide range data for software-driven motor speed adjustments and emergency stops.                                                          |
-| HRS-03 | The screen shall have a resolution of at least 128 x 160 pixels to display real-time status updates received from the wireless control connection.       |
-| HRS-04 | The battery pack shall power the robot for at least 45 minutes while allowing continuous voltage sensing for low-voltage shutdown logic.                       |
+| ID     | Hardware Requirement                                                                                                                                | Validation Method                                                       |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| HRS-01 | The system shall use an STM32F411RE microcontroller running register-level bare-metal C.                                                            | Review firmware and verify peripheral register configuration.           |
+| HRS-02 | The robot shall use two independently controlled DC motors with PWM-based speed and direction control.                                              | Measure PWM signals and demonstrate differential movement.              |
+| HRS-03 | The distance sensor shall detect obstacles up to 100 cm away to provide range data for software-driven motor speed adjustments and emergency stops. | Compare measurements against a ruler.                                   |
+| HRS-04 | The ESP32 Feather shall provide wireless smartphone communication while the STM32 executes the primary robot control logic.                         | Demonstrate wireless operation and inspect the communication interface. |
+| HRS-05 | The battery pack shall power the robot for at least 45 minutes while allowing continuous voltage sensing for low-voltage shutdown logic.            | Run a continuous operation test and monitor system status.              |                  |
 
 ### 7. Bill of Materials (BOM)
 https://docs.google.com/spreadsheets/d/1IB_9Rgr07Buxv94Pj4_AfzhN02QaczzbMY2_OS08bLY/edit?usp=sharing
