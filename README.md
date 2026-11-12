@@ -106,12 +106,14 @@ NEXI will feature a compact two-wheel differential drive chassis with a front-fa
 
 **5.2 Functionality**
 
-| ID     | Software Requirement                                                                                   | Validation Method                                                  |
-| ------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| SRS-01 | The software shall control wheel motor speeds via dual-channel PWM output.                             | Send each command and verify the motor response.                   |
-| SRS-02 | The software shall poll the VL53L0X ToF distance sensor over I2C at 20 Hz.                             | Place obstacles on different sides of the robot.                   |
-| SRS-03 | The software shall receive smartphone driving inputs over Wi-Fi.                                       | Send commands from the smartphone and test results and connection. |
-| SRS-04 | The robot shall respond to ambient light or orientation changes through a visible or audible behavior. | Change lighting and tilt conditions while recording the response.  |                                                                       |
+| ID     | Software Requirement | Validation Method | Target Milestone |
+| ------ | -------------------- | ----------------- | ---------------- |
+| SRS-01 | The software shall poll the VL53L0X ToF distance sensor over I²C at 20 Hz (±2 Hz) and display the latest reading on the LCD, updated at least 10 times per second. | Toggle a GPIO on every completed measurement and measure its period on an oscilloscope; log timestamps over UART; record a video of the LCD while moving an obstacle. | Sprint #1 |
+| SRS-02 | The software shall change the LCD facial expression within 200 ms when the ambient light (photoresistor ADC) crosses a calibrated threshold or the IMU detects a tilt greater than 30°. | Cover/uncover the photoresistor and tilt the board while logging event and LCD-update timestamps over UART; record a video of the response. | Sprint #1 |
+| SRS-03 | The software shall generate two independent 20 kHz PWM channels (duty cycle adjustable from 0–100% in 1% steps) plus direction/standby signals for the TB6612FNG, and stop both motors within 100 ms when an obstacle is detected closer than 15 cm. | Measure PWM frequency and duty cycle on an oscilloscope; with the motors installed, drive toward an obstacle and measure the stopping distance and reaction time. | Sprint #2 |
+| SRS-04 | The software shall sweep the servo-mounted ToF sensor across 180° in steps of no more than 10° and draw the detected obstacles as a polar map on the LCD, completing one sweep in under 3 s. | Place objects at known angles and distances, compare their positions on the LCD map, and time a full sweep. | Sprint #2 |
+| SRS-05 | The software shall receive smartphone driving commands over Wi-Fi (ESP32 → UART → STM32) and stop the motors if no valid command is received for 500 ms. | Send commands from the smartphone and check the UART log; disconnect the phone and measure the time until the motors stop. | MVP Demo |
+| SRS-06 | The software shall stop the motors within 50 ms when either downward IR sensor detects a table edge, and when the battery voltage stays below the low-voltage threshold for 1 s. | Push the robot toward a protected table edge and lower an adjustable supply below the threshold while logging the response time. | Final Demo |
 
 
 These requirements will be validated through repeated functional tests, timing measurements, and demonstrations.
@@ -127,13 +129,15 @@ These requirements will be validated through repeated functional tests, timing m
 
 **6.2 Functionality**
 
-| ID     | Hardware Requirement                                                                                                                                | Validation Method                                                       |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| HRS-01 | The system shall use an STM32F411RE microcontroller running register-level bare-metal C.                                                            | Review firmware and verify peripheral register configuration.           |
-| HRS-02 | The robot shall use two independently controlled DC motors with PWM-based speed and direction control.                                              | Measure PWM signals and demonstrate differential movement.              |
-| HRS-03 | The distance sensor shall detect obstacles up to 100 cm away to provide range data for software-driven motor speed adjustments and emergency stops. | Compare measurements against a ruler.                                   |
-| HRS-04 | The ESP32 Feather shall provide wireless smartphone communication while the STM32 executes the primary robot control logic.                         | Demonstrate wireless operation and inspect the communication interface. |
-| HRS-05 | The battery pack shall power the robot for at least 45 minutes while allowing continuous voltage sensing for low-voltage shutdown logic.            | Run a continuous operation test and monitor system status.              |                  |
+| ID     | Hardware Requirement | Validation Method | Target Milestone |
+| ------ | -------------------- | ----------------- | ---------------- |
+| HRS-01 | The system shall use an STM32F411RE microcontroller running register-level bare-metal C (no HAL), with I²C, SPI, timers, ADC and UART configured directly through registers. | Review firmware source and show the register configuration of each peripheral used. | Sprint #1 |
+| HRS-02 | The VL53L0X distance sensor shall measure obstacles from 5 cm to 100 cm with an error of no more than ±3 cm. | Place a flat target at 10, 25, 50, 75 and 100 cm against a tape measure, take 10 readings at each point and report the mean error. | Sprint #1 |
+| HRS-03 | The LSM6DSO IMU shall share the I²C bus with the VL53L0X and report tilt angle with an error of no more than ±5° over 0–90°. | Read both sensors on the same bus without errors; compare IMU tilt to a protractor at 0°, 30°, 60° and 90°. | Sprint #1 |
+| HRS-04 | The robot shall use two independently controlled TT DC motors driven by a TB6612FNG, powered from a separate motor supply rail sharing a common ground with the logic rail. | Demonstrate forward, reverse and differential turning; measure the logic rail ripple on an oscilloscope while the motors switch. | Sprint #2 |
+| HRS-05 | The ESP32 Feather shall provide wireless smartphone communication over Wi-Fi and exchange data with the STM32 over UART while the STM32 executes the primary robot control logic. | Demonstrate wireless operation and capture the UART traffic. | MVP Demo |
+| HRS-06 | The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off of more than 3 cm. | Record ADC values over the table and over the edge, and confirm a clear threshold margin. | Final Demo |
+| HRS-07 | The 8×AA battery pack shall power the robot for at least 45 minutes, and the battery voltage divider shall be measured by the STM32 ADC with an error of no more than ±0.1 V. | Run a continuous operation test; compare ADC readings against a multimeter. | Final Demo |
 
 ### 7. Bill of Materials (BOM)
 

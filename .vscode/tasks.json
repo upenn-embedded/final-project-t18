@@ -1,0 +1,34 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}/nexi"
+    },
+    "tasks": [
+        {
+            "label": "Build nexi (CubeIDE)",
+            "type": "shell",
+            "command": "scripts/build.sh",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}/nexi/Debug"] }
+        },
+        {
+            "label": "Clean + rebuild nexi",
+            "type": "shell",
+            "command": "scripts/build.sh clean",
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}/nexi/Debug"] }
+        },
+        {
+            "label": "Flash nexi (ST-Link)",
+            "type": "shell",
+            "command": "scripts/build.sh && scripts/flash.sh",
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}/nexi/Debug"] }
+        },
+        {
+            "label": "Serial console (ttyACM0, 115200)",
+            "type": "shell",
+            "command": "screen /dev/ttyACM0 115200",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        }
+    ]
+}
