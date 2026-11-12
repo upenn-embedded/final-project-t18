@@ -91,14 +91,18 @@ void i2c_init(void)
     bus_reset();
 }
 
-/* START + address. Leaves ADDR set (not cleared) on success. */
-static bool start_addr(uint8_t addr, bool read)
+/* START + address. Leaves ADDR set (not cleared) on success.
+ * repeated = true for the repeated START inside a read: the bus is still
+ * held by this transaction (BUSY = 1), so we must not wait for it to free. */
+static bool start_addr(uint8_t addr, bool read, bool repeated)
 {
-    uint32_t start = millis();
-    while (I2C1->SR2 & I2C_SR2_BUSY) {
-        if ((millis() - start) > I2C_TIMEOUT_MS) {
-            bus_reset();
-            break;
+    if (!repeated) {
+        uint32_t start = millis();
+        while (I2C1->SR2 & I2C_SR2_BUSY) {
+            if ((millis() - start) > I2C_TIMEOUT_MS) {
+                bus_reset();
+                break;
+            }
         }
     }
 
@@ -112,7 +116,7 @@ static bool start_addr(uint8_t addr, bool read)
 
 bool i2c_write(uint8_t addr, uint8_t reg, const uint8_t *data, size_t len)
 {
-    if (!start_addr(addr, false)) {
+    if (!start_addr(addr, false, false)) {
         return fail();
     }
     clear_addr();
@@ -138,7 +142,7 @@ bool i2c_read(uint8_t addr, uint8_t reg, uint8_t *data, size_t len)
     }
 
     /* Write phase: register address */
-    if (!start_addr(addr, false)) {
+    if (!start_addr(addr, false, false)) {
         return fail();
     }
     clear_addr();
@@ -148,7 +152,7 @@ bool i2c_read(uint8_t addr, uint8_t reg, uint8_t *data, size_t len)
     }
 
     /* Repeated START, read phase */
-    if (!start_addr(addr, true)) {
+    if (!start_addr(addr, true, true)) {
         return fail();
     }
 
@@ -220,7 +224,7 @@ bool i2c_read_u8(uint8_t addr, uint8_t reg, uint8_t *value)
 
 bool i2c_probe(uint8_t addr)
 {
-    bool ok = start_addr(addr, false);
+    bool ok = start_addr(addr, false, false);
     if (ok) {
         clear_addr();
     }
