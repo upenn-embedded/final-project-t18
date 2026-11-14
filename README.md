@@ -219,7 +219,9 @@ All team members will participate in debugging, testing, integration, and final 
 
 ### Last week's progress
 
-This week, we focused on the sensing and user interface modules that can be developed before the remaining drive system parts arrive. We connected the STM32 development board to the ToF sensor, IMU, and LCD on a breadboard. The current prototype reads distance information, detects changes in orientation, and displays distance and facial responses on the LCD, as described in our initial tests. We had to adapt to the components we had available and make adjustments accordingly. With that in mind, we completed some of the project's hardware and software requirements by the deadline of this sprint.
+This week, we focused on the sensing and user interface modules that can be developed before the remaining drive system parts arrive. We connected the STM32 development board to the ToF sensor, IMU, and LCD on a breadboard. The current prototype reads distance information, detects changes in orientation, and displays distance and facial responses on the LCD, as described in our initial tests. We had to adapt to the components we had available and make adjustments accordingly. With that in mind, we completed some of the project's hardware and software requirements by the deadline of this sprint. The status of each Sprint #1 requirement is listed in the table below.
+
+The firmware is in the [`nexi/`](nexi/) folder. It is an STM32CubeIDE Empty project written in register-level C with no HAL. The LCD driver and graphics library are ported from our Lab 4 code, and the IMU interface follows our Lab 3 code. During bring-up, both sensors first failed to initialise. We traced this to a bug in our I²C read routine: it waited for the bus to be idle before the repeated START. After the fix, both sensors initialise and respond on the shared bus.
 
 The two figures document the physical wiring, the connected peripherals, and the LCD output. The display shows different distance readings and facial states in the two examples. 
 
@@ -236,6 +238,22 @@ Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientat
 **Video:**
 [Link to video of demonstration](https://drive.google.com/file/d/1hqpCCGZn7K5_4ifU-jRnI5NwBly1ClRN/view?usp=sharing)
 
+**Sprint #1 requirement status:**
+
+Status legend:
+- **Done**: the requirement is met and verified.
+- **Working**: implemented and working on the hardware, but the quantitative measurement in the validation method is still pending.
+- **Not started**: no work has begun yet.
+
+| ID | Requirement (short) | Status | What is done | Still to do |
+| -- | ------------------- | ------ | ------------ | ----------- |
+| HRS-01 | STM32F411RE, register-level bare-metal C, no HAL | **Done** | All firmware under `nexi/Src` configures the clock, GPIO, I²C1, SPI2, ADC1, USART2 and timers directly through registers. Only the CMSIS register definitions are used; there are no HAL/LL files, and `grep HAL_` finds nothing. | — |
+| HRS-02 | VL53L0X measures 5–100 cm within ±3 cm | **Working** | The sensor initialises, runs in continuous mode, and reports valid ranges (range status 11) that follow a moving target. Distance is shown on the LCD (Figures 1–2). | Tape-measure test at 10, 25, 50, 75 and 100 cm, with 10 readings each, logged with the `log on` serial command. Report the mean error. |
+| HRS-03 | LSM6DSO shares the I²C bus with the VL53L0X; tilt within ±5° | **Working** | Both devices are on I2C1 (PB8/PB9). Both answer at their addresses (0x29 and 0x6B) and initialise on the same bus. The tilt angle is computed in 0.1° steps, and changing the board's orientation changes the face on the LCD (Figure 2). | Protractor test at 0°, 30°, 60° and 90°, using the `stat` serial command. |
+| SRS-01 | ToF polled at 20 Hz; LCD distance updated at least 10 times per second | **Working** | The ToF runs in timed mode with a 50 ms period, and the LCD distance strip is redrawn every 100 ms. The firmware prints the measured rates once per second (`RATE` line) and toggles PC8/PC9 for an oscilloscope. | Save a `RATE` log and/or an oscilloscope capture of PC8/PC9 to show 20 ± 2 Hz and ≥ 10 Hz. |
+| SRS-02 | Face changes within 200 ms on dark light or tilt > 30° | **Working** | Tilt > 30° switches the face to "dizzy" (Figure 2 and video). The light path is implemented: the photoresistor ADC threshold is auto-calibrated at boot and switches the face to "sleepy". The firmware logs each trigger (`EVT`) and the redraw latency (`FACE ..., latency=`). | Wire the photoresistor on the bench and save an `EVT`/`FACE` latency log for both the light and the tilt triggers. |
+| SRS-03 to SRS-06, HRS-04 to HRS-07 | Motors, servo scan, Wi-Fi, edge detection, battery | **Not started** | Planned for Sprint #2 and later. The parts have not arrived yet. | — |
+
 ### Current state of project
 
 Currently, the project involves implementing distance measurement for obstacle detection using the TOF sensor. The robot's tilt is also detected using an IMU. We also configured the LCD screen for Nexi's facial expressions according to the distance and IMU measurements. 
@@ -249,6 +267,13 @@ We had to adjust our work organization for this week due to not having certain p
 Our next sprint will mostly focus on getting Nexi to move. Using a motor driver and two motors, one for each wheel, we will work on controlling the robot's movement. Additionally, we will interface through UART serial communication between the ESP32 and STM32 boards so NEXI can be controlled wirelessly via the Blynk app.
 
 The workload will be divided among the team members as follows: one will work with the ESP32 and STM32 serial interface, one will work with motor control, and one will continue working with the main code, improving it and adding the additional features planned for our system. These tasks should take about one week, meaning the system should have all the necessary features and be able to perform Nexi's basic functions. The result does not have to be perfect yet, but it should demonstrate Nexi's core functionality.
+
+We will also finish the measurements still listed as pending in the Sprint #1 requirement table:
+- the tape-measure test for HRS-02;
+- the protractor test for HRS-03;
+- the rate and latency logs for SRS-01 and SRS-02.
+
+The firmware already prints all of this data over the serial console, so these measurements only need bench time.
 
 ## Sprint Review #2
 
