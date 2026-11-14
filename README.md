@@ -219,9 +219,36 @@ All team members will participate in debugging, testing, integration, and final 
 
 ### Last week's progress
 
+This week, we focused on the sensing and user interface modules that can be developed before the remaining drive system parts arrive. We connected the STM32 development board to the ToF sensor, IMU, and LCD on a breadboard. The current prototype reads distance information, detects changes in orientation, and displays distance and facial responses on the LCD, as described in our initial tests. We had to adapt to the components we had available and make adjustments accordingly. With that in mind, we completed some of the project's hardware and software requirements by the deadline of this sprint.
+
+The two figures document the physical wiring, the connected peripherals, and the LCD output. The display shows different distance readings and facial states in the two examples. 
+
+Note: these figures are display observations, not calibrated distance measurements. A short demonstration video is linked below.
+
+**Images:**
+
+![Image1](Image1.jpeg)
+Figure 1: STM32, ToF, IMU, and LCD bench prototype
+
+![Image2](Image2.jpeg)
+Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientation
+
+**Video:**
+[Link to video of demonstration](https://drive.google.com/file/d/1hqpCCGZn7K5_4ifU-jRnI5NwBly1ClRN/view?usp=sharing)
+
 ### Current state of project
 
+Currently, the project involves implementing distance measurement for obstacle detection using the TOF sensor. The robot's tilt is also detected using an IMU. We also configured the LCD screen for Nexi's facial expressions according to the distance and IMU measurements. 
+
+For the final product, we want Nexi to be able to move freely and autonomously, avoiding obstacles, and we want it to be interactive through facial expressions. Our implementation this week accomplishes these goals.
+
+We had to adjust our work organization for this week due to not having certain parts or components on hand, as they have not yet arrived. For the next sprint, we will program and test the motors once the motor driver arrives.
+
 ### Next week's plan
+
+Our next sprint will mostly focus on getting Nexi to move. Using a motor driver and two motors, one for each wheel, we will work on controlling the robot's movement. Additionally, we will interface through UART serial communication between the ESP32 and STM32 boards so NEXI can be controlled wirelessly via the Blynk app.
+
+The workload will be divided among the team members as follows: one will work with the ESP32 and STM32 serial interface, one will work with motor control, and one will continue working with the main code, improving it and adding the additional features planned for our system. These tasks should take about one week, meaning the system should have all the necessary features and be able to perform Nexi's basic functions. The result does not have to be perfect yet, but it should demonstrate Nexi's core functionality.
 
 ## Sprint Review #2
 
