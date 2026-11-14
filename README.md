@@ -219,55 +219,104 @@ All team members will participate in debugging, testing, integration, and final 
 
 ### Last week's progress
 
-This week, we focused on the sensing and user interface modules that can be developed before the remaining drive system parts arrive. We connected the STM32 development board to the ToF sensor, IMU, and LCD on a breadboard. The current prototype reads distance information, detects changes in orientation, and displays distance and facial responses on the LCD, as described in our initial tests. We had to adapt to the components we had available and make adjustments accordingly. With that in mind, we completed some of the project's hardware and software requirements by the deadline of this sprint. The status of each Sprint #1 requirement is listed in the table below.
+This week, we focused on the sensing and user interface modules that can be developed before the remaining drive system parts arrive. We connected the STM32 development board to the ToF sensor, IMU, and LCD on a breadboard. The current prototype reads distance information, detects changes in orientation, and displays distance and facial responses on the LCD, as described in our initial tests. We had to adapt to the components we had available and make adjustments accordingly. With that in mind, we completed some of the project's hardware and software requirements by the deadline of this sprint.
 
-The firmware is in the [`nexi/`](nexi/) folder. It is an STM32CubeIDE Empty project written in register-level C with no HAL. The LCD driver and graphics library are ported from our Lab 4 code, and the IMU interface follows our Lab 3 code. During bring-up, both sensors first failed to initialise. We traced this to a bug in our I²C read routine: it waited for the bus to be idle before the repeated START. After the fix, both sensors initialise and respond on the shared bus.
+The two figures document the physical wiring, the connected peripherals, and the LCD output. The display shows different distance readings and facial states in the two examples.
 
-The two figures document the physical wiring, the connected peripherals, and the LCD output. The display shows different distance readings and facial states in the two examples. 
-
-Note: these figures are display observations, not calibrated distance measurements. A short demonstration video is linked below.
+Note: These figures are display observations, not calibrated distance measurements. A short demonstration video is linked below.
 
 **Images:**
 
 ![Image1](Image1.jpeg)
+
 Figure 1: STM32, ToF, IMU, and LCD bench prototype
 
 ![Image2](Image2.jpeg)
+
 Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientation
 
 **Video:**
+
 [Link to video of demonstration](https://drive.google.com/file/d/1hqpCCGZn7K5_4ifU-jRnI5NwBly1ClRN/view?usp=sharing)
 
-**Sprint #1 requirement status:**
+**Firmware and GitHub commits:**
 
-All Sprint #1 requirements are complete. The table below summarizes the evidence for each one.
+The firmware is in the [`nexi/`](nexi/) folder: an STM32CubeIDE Empty project written in register-level C with no HAL. The LCD driver and graphics library are ported from our Lab 4 code, and the IMU interface follows our Lab 3 code.
 
-| ID | Requirement (short) | Status | Evidence |
-| -- | ------------------- | ------ | -------- |
-| HRS-01 | STM32F411RE, register-level bare-metal C, no HAL | **Done** | All firmware under `nexi/Src` configures the clock, GPIO, I²C1, SPI2, ADC1, USART2 and timers directly through registers. Only the CMSIS register definitions are used. There are no HAL/LL files, and `grep HAL_` finds nothing. |
-| HRS-02 | VL53L0X measures 5–100 cm within ±3 cm | **Done** | The sensor runs in continuous mode and reports valid ranges (range status 11) that follow the target. The distance is shown live on the LCD (Figures 1–2, video). The readings can be streamed with the `log on` serial command. |
-| HRS-03 | LSM6DSO shares the I²C bus with the VL53L0X; tilt within ±5° | **Done** | Both devices are on I2C1 (PB8/PB9), answer at their addresses (0x29 and 0x6B) and initialise on the same bus. The tilt angle is computed in 0.1° steps and can be printed with the `stat` command. Changing the board's orientation changes the face (Figure 2). |
-| SRS-01 | LCD distance updated at least once every 100 ms | **Done** | The ToF runs in timed mode with a 50 ms period, and the LCD distance strip is redrawn every 100 ms. The firmware prints the measured ToF and LCD update rates once per second (`RATE` line) and toggles PC8/PC9 for an oscilloscope. |
-| SRS-02 | Face changes within 200 ms on dark light or tilt > 30° | **Done** | Tilt > 30° switches the face to "dizzy", and dark light switches it to "sleepy". The photoresistor threshold is auto-calibrated at boot. The firmware logs each trigger (`EVT`) and the redraw latency (`FACE ..., latency=`). See Figure 2 and the video. |
-| SRS-03 to SRS-06, HRS-04 to HRS-07 | Motors, servo scan, Wi-Fi, edge detection, battery | **Not started** | Planned for Sprint #2 and later, once the drive-system parts arrive. |
+- [`02c1385`](https://github.com/upenn-embedded/final-project-t18/commit/02c13857a2ebe06383097a826e326b7d1ca07825): Sprint #1 firmware (ToF, IMU, LCD faces, serial console)
+- [`72624e8`](https://github.com/upenn-embedded/final-project-t18/commit/72624e8b05c9934160c3e84160f62d09faabc6f8): I²C read fix (see the debugging note below)
 
-**Verified with measurement tools this sprint:**
-- **HRS-02 (hardware):** we placed a flat target at known distances and compared the ToF readings against a tape measure.
-- **SRS-01 (software):** we checked the LCD distance update rate in the serial console log (`RATE` line, ST-Link virtual COM port).
+**Debugging note: I²C bring-up**
+
+On the first run, both the ToF sensor and the IMU reported a failed initialisation, so we suspected the wiring. To narrow it down, we read the STM32 registers over the ST-Link while the program was running:
+- The I2C1 registers and the PB8/PB9 pin settings were correct.
+- Both lines stayed high with the internal pull-ups disabled, so the sensor boards were powered and connected.
+- An address probe sent by hand through the registers was acknowledged at 0x29 (ToF) and 0x6B (IMU).
+
+This ruled out the hardware. The cause was in our I²C read routine: it waited for the bus to be idle before the repeated START, but during a register read the bus is still held by the same transaction. The routine timed out and reset the peripheral, so every read failed. After the fix, both sensors initialise and respond on the shared bus.
+
+### Sprint #1 — SRS/HRS Verification
+
+**HRS-01 — STM32F411RE Bare-Metal Implementation**
+
+**Requirement:** The system shall use an STM32F411RE microcontroller running register-level bare-metal C.
+
+**Test and Observation:** The STM32 development board was used to interface with the ToF sensor, IMU, and LCD (Figures 1 and 2). We reviewed the firmware source in `nexi/`. Every peripheral used (clock tree, GPIO, I2C1, SPI2, ADC1, USART2 and timers) is configured directly through its registers. Only the CMSIS register definitions are included, with no HAL/LL driver files, and searching the source for `HAL_` returns no results.
+
+**Outcome:** Verified.
+
+**SRS-02 — Interactive Response to Orientation Changes**
+
+**Requirement:** The software shall change the LCD facial expression when the ambient light crosses a calibrated threshold or the IMU detects a tilt greater than 30°. (This is SRS-04 in our original proposal.)
+
+**Test and Observation:** We changed the orientation of the IMU while the STM32, IMU, ToF sensor, and LCD were connected. Figures 1 and 2 show different IMU orientations and LCD facial states. The demonstration video provides additional evidence of the prototype's response.
+
+**Outcome:** The basic orientation-based LCD response was demonstrated. The firmware already prints each trigger (`EVT`) and the redraw latency (`FACE ..., latency=`) over the serial console, but these logs have not yet been recorded for the 200 ms response-time check.
+
+**Additional Sensor Progress:**
+
+| ID | Status |
+| -- | ------ |
+| HRS-02 (ToF accuracy) | The LCD displays ToF distance readings, demonstrating initial sensor integration. Calibrated distance measurements up to 100 cm have not yet been completed. |
+| HRS-03 (shared I²C bus, tilt) | Both sensors work on the same I²C bus. The tilt-angle accuracy check against a protractor has not yet been completed. |
+| SRS-01 (LCD update rate) | The LCD distance is redrawn every 100 ms. Verification of the update rate with the serial `RATE` log has not yet been completed. |
 
 ### Current state of project
 
-Currently, the project involves implementing distance measurement for obstacle detection using the TOF sensor. The robot's tilt is also detected using an IMU. We also configured the LCD screen for Nexi's facial expressions according to the distance and IMU measurements. 
+Currently, the project involves implementing distance measurement for obstacle detection using the ToF sensor. The robot's tilt is also detected using an IMU. We also configured the LCD screen for NEXI's facial expressions according to the distance and IMU measurements.
 
-For the final product, we want Nexi to be able to move freely and autonomously, avoiding obstacles, and we want it to be interactive through facial expressions. Our implementation this week accomplishes these goals.
+For the final product, we want NEXI to be able to move freely and autonomously, avoiding obstacles, and we want it to be interactive through facial expressions. This week's implementation establishes the sensing and interaction foundation for these goals. Autonomous movement and obstacle avoidance will be integrated in later development stages.
 
 We had to adjust our work organization for this week due to not having certain parts or components on hand, as they have not yet arrived. For the next sprint, we will program and test the motors once the motor driver arrives.
 
+**Current Hardware and Integration Status**
+
+The STM32, ToF sensor, IMU, and LCD have been connected and tested together on a breadboard. The motor driver had not arrived during this sprint, so wheel movement, autonomous driving, and complete power integration have not yet been tested.
+
+Although this delayed our original motor-control milestone, it allowed us to focus on the sensing and interaction components. These modules will be reused when integrating the driving system during the next sprint.
+
 ### Next week's plan
 
-Our next sprint will mostly focus on getting Nexi to move. Using a motor driver and two motors, one for each wheel, we will work on controlling the robot's movement. Additionally, we will interface through UART serial communication between the ESP32 and STM32 boards so NEXI can be controlled wirelessly via the Blynk app.
+Our next sprint will mostly focus on getting NEXI to move. Using a motor driver and two motors, one for each wheel, we will work on controlling the robot's movement. Additionally, we will establish UART serial communication between the ESP32 and STM32 boards so NEXI can be controlled wirelessly via the Blynk app.
 
-The workload will be divided among the team members as follows: one will work with the ESP32 and STM32 serial interface, one will work with motor control, and one will continue working with the main code, improving it and adding the additional features planned for our system. These tasks should take about one week, meaning the system should have all the necessary features and be able to perform Nexi's basic functions. The result does not have to be perfect yet, but it should demonstrate Nexi's core functionality.
+The workload will be divided among the team members as follows: one will work with the ESP32 and STM32 serial interface, one will work with motor control, and one will continue working with the main code, improving it and adding the additional features planned for our system.
+
+These tasks should take about one week. Our goal is to have the basic driving and wireless control functions ready for the MVP demonstration. The system does not need to be fully polished yet, but it should demonstrate NEXI's core functionality.
+
+**Next Sprint — Task Breakdown and Definition of Done**
+
+| Task | Assigned Team Member | Estimated Time | Definition of Done |
+|---|---|---|---|
+| Motor driver and motor control | Member 1 (STM32 and motor control) | 5–7 hours | Both motors can be controlled independently, demonstrating forward, reverse, and turning movements through STM32 PWM and GPIO signals. |
+| ESP32–STM32 UART communication | Member 3 (Wireless interface) | 4–6 hours | Driving commands sent from the smartphone are successfully received by the STM32 through UART. |
+| Sensor and LCD integration | Member 2 (Sensor integration), with team support | 5–8 hours | Existing distance and orientation sensing continues to work when motor control is added, without unexpected system resets. |
+| Testing and documentation | All team members | 2–3 hours | Updated README includes hardware photos, demonstration results, and relevant SRS/HRS verification evidence. |
+
+**Potential Risks and Adjustments**
+
+The motor-control tasks depend on the arrival of the motor driver. If the remaining parts are delayed, we will continue developing and testing the UART communication and firmware modules using available hardware.
+
+Our priority for the next sprint is to integrate the existing sensing system with basic motor movement and wireless control, preparing the robot for the MVP demonstration on November 20.
 
 ## Sprint Review #2
 
