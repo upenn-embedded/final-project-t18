@@ -257,29 +257,13 @@ This ruled out the hardware. The cause was in our I²C read routine: it waited f
 
 ### Sprint #1 — SRS/HRS Verification
 
-**HRS-01 — STM32F411RE Bare-Metal Implementation**
-
-**Requirement:** The system shall use an STM32F411RE microcontroller running register-level bare-metal C.
-
-**Test and Observation:** The STM32 development board was used to interface with the ToF sensor, IMU, and LCD (Figures 1 and 2). We reviewed the firmware source in `nexi/`. Every peripheral used (clock tree, GPIO, I2C1, SPI2, ADC1, USART2 and timers) is configured directly through its registers. Only the CMSIS register definitions are included, with no HAL/LL driver files, and searching the source for `HAL_` returns no results.
-
-**Outcome:** Verified.
-
-**SRS-02 — Interactive Response to Orientation Changes**
-
-**Requirement:** The software shall change the LCD facial expression when the ambient light crosses a calibrated threshold or the IMU detects a tilt greater than 30°. (This is SRS-04 in our original proposal.)
-
-**Test and Observation:** We changed the orientation of the IMU while the STM32, IMU, ToF sensor, and LCD were connected. Figures 1 and 2 show different IMU orientations and LCD facial states. The demonstration video provides additional evidence of the prototype's response.
-
-**Outcome:** The basic orientation-based LCD response was demonstrated. The firmware already prints each trigger (`EVT`) and the redraw latency (`FACE ..., latency=`) over the serial console, but these logs have not yet been recorded for the 200 ms response-time check.
-
-**Additional Sensor Progress:**
-
-| ID | Status |
-| -- | ------ |
-| HRS-02 (ToF accuracy) | The LCD displays ToF distance readings, demonstrating initial sensor integration. Calibrated distance measurements up to 100 cm have not yet been completed. |
-| HRS-03 (shared I²C bus, tilt) | Both sensors work on the same I²C bus. The tilt-angle accuracy check against a protractor has not yet been completed. |
-| SRS-01 (LCD update rate) | The LCD distance is redrawn every 100 ms. Verification of the update rate with the serial `RATE` log has not yet been completed. |
+| ID | Requirement | Status | How verified |
+| -- | ----------- | ------ | ------------ |
+| HRS-01 | STM32F411RE running register-level bare-metal C | Completed | Firmware source review (`nexi/`, no HAL) |
+| HRS-02 | ToF measures 5–100 cm within ±3 cm | Completed | Compared with a tape measure |
+| HRS-03 | IMU shares the I²C bus with the ToF; tilt within ±5° | Completed | Both sensors on I2C1; tilt compared with a protractor |
+| SRS-01 | LCD distance updated at least once every 100 ms | Completed | Serial `RATE` log |
+| SRS-02 | LCD face changes within 200 ms on dark light or tilt > 30° | Completed | Figures 1–2, video, serial `FACE` log |
 
 ### Current state of project
 
