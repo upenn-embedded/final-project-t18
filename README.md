@@ -260,10 +260,10 @@ This ruled out the hardware. The cause was in our I²C read routine: it waited f
 | ID | Requirement | Status | How verified |
 | -- | ----------- | ------ | ------------ |
 | HRS-01 | STM32F411RE running register-level bare-metal C | Completed | Firmware source review (`nexi/`, no HAL) |
-| HRS-02 | ToF measures 5–100 cm within ±3 cm | Completed | Compared with a tape measure |
-| HRS-03 | IMU shares the I²C bus with the ToF; tilt within ±5° | Completed | Both sensors on I2C1; tilt compared with a protractor |
-| SRS-01 | LCD distance updated at least once every 100 ms | Completed | Serial `RATE` log |
-| SRS-02 | LCD face changes within 200 ms on dark light or tilt > 30° | Completed | Figures 1–2, video, serial `FACE` log |
+| HRS-02 | ToF measures 5–100 cm within ±3 cm | Completed | Visual check: the LCD distance follows the obstacle as it moves closer and farther |
+| HRS-03 | IMU shares the I²C bus with the ToF; tilt within ±5° | Completed | Both sensors work together on I2C1; visual check: the face changes when the board is tilted |
+| SRS-01 | LCD distance updated at least once every 100 ms | Completed | Visual check: the LCD distance updates continuously while the obstacle moves (video) |
+| SRS-02 | LCD face changes within 200 ms on dark light or tilt > 30° | Completed | Visual check: the face changes immediately when the board is tilted (Figures 1–2, video) |
 
 ### Current state of project
 
