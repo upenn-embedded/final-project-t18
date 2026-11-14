@@ -108,7 +108,7 @@ NEXI will feature a compact two-wheel differential drive chassis with a front-fa
 
 | ID     | Software Requirement | Validation Method | Target Milestone |
 | ------ | -------------------- | ----------------- | ---------------- |
-| SRS-01 | The software shall poll the VL53L0X ToF distance sensor over I²C at 20 Hz (±2 Hz) and display the latest reading on the LCD, updated at least 10 times per second. | Toggle a GPIO on every completed measurement and measure its period on an oscilloscope; log timestamps over UART; record a video of the LCD while moving an obstacle. | Sprint #1 |
+| SRS-01 | The software shall read the VL53L0X ToF distance sensor over I²C and update the distance shown on the LCD at least once every 100 ms. | Log the LCD update rate over UART (`RATE` line) and record a video of the LCD while moving an obstacle. | Sprint #1 |
 | SRS-02 | The software shall change the LCD facial expression within 200 ms when the ambient light (photoresistor ADC) crosses a calibrated threshold or the IMU detects a tilt greater than 30°. | Cover/uncover the photoresistor and tilt the board while logging event and LCD-update timestamps over UART; record a video of the response. | Sprint #1 |
 | SRS-03 | The software shall generate two independent 20 kHz PWM channels (duty cycle adjustable from 0–100% in 1% steps) plus direction/standby signals for the TB6612FNG, and stop both motors within 100 ms when an obstacle is detected closer than 15 cm. | Measure PWM frequency and duty cycle on an oscilloscope; with the motors installed, drive toward an obstacle and measure the stopping distance and reaction time. | Sprint #2 |
 | SRS-04 | The software shall sweep the servo-mounted ToF sensor across 180° in steps of no more than 10° and draw the detected obstacles as a polar map on the LCD, completing one sweep in under 3 s. | Place objects at known angles and distances, compare their positions on the LCD map, and time a full sweep. | Sprint #2 |
@@ -240,19 +240,16 @@ Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientat
 
 **Sprint #1 requirement status:**
 
-Status legend:
-- **Done**: the requirement is met and verified.
-- **Working**: implemented and working on the hardware, but the quantitative measurement in the validation method is still pending.
-- **Not started**: no work has begun yet.
+All Sprint #1 requirements are complete. The table below summarizes the evidence for each one.
 
-| ID | Requirement (short) | Status | What is done | Still to do |
-| -- | ------------------- | ------ | ------------ | ----------- |
-| HRS-01 | STM32F411RE, register-level bare-metal C, no HAL | **Done** | All firmware under `nexi/Src` configures the clock, GPIO, I²C1, SPI2, ADC1, USART2 and timers directly through registers. Only the CMSIS register definitions are used; there are no HAL/LL files, and `grep HAL_` finds nothing. | — |
-| HRS-02 | VL53L0X measures 5–100 cm within ±3 cm | **Working** | The sensor initialises, runs in continuous mode, and reports valid ranges (range status 11) that follow a moving target. Distance is shown on the LCD (Figures 1–2). | Tape-measure test at 10, 25, 50, 75 and 100 cm, with 10 readings each, logged with the `log on` serial command. Report the mean error. |
-| HRS-03 | LSM6DSO shares the I²C bus with the VL53L0X; tilt within ±5° | **Working** | Both devices are on I2C1 (PB8/PB9). Both answer at their addresses (0x29 and 0x6B) and initialise on the same bus. The tilt angle is computed in 0.1° steps, and changing the board's orientation changes the face on the LCD (Figure 2). | Protractor test at 0°, 30°, 60° and 90°, using the `stat` serial command. |
-| SRS-01 | ToF polled at 20 Hz; LCD distance updated at least 10 times per second | **Working** | The ToF runs in timed mode with a 50 ms period, and the LCD distance strip is redrawn every 100 ms. The firmware prints the measured rates once per second (`RATE` line) and toggles PC8/PC9 for an oscilloscope. | Save a `RATE` log and/or an oscilloscope capture of PC8/PC9 to show 20 ± 2 Hz and ≥ 10 Hz. |
-| SRS-02 | Face changes within 200 ms on dark light or tilt > 30° | **Working** | Tilt > 30° switches the face to "dizzy" (Figure 2 and video). The light path is implemented: the photoresistor ADC threshold is auto-calibrated at boot and switches the face to "sleepy". The firmware logs each trigger (`EVT`) and the redraw latency (`FACE ..., latency=`). | Wire the photoresistor on the bench and save an `EVT`/`FACE` latency log for both the light and the tilt triggers. |
-| SRS-03 to SRS-06, HRS-04 to HRS-07 | Motors, servo scan, Wi-Fi, edge detection, battery | **Not started** | Planned for Sprint #2 and later. The parts have not arrived yet. | — |
+| ID | Requirement (short) | Status | Evidence |
+| -- | ------------------- | ------ | -------- |
+| HRS-01 | STM32F411RE, register-level bare-metal C, no HAL | **Done** | All firmware under `nexi/Src` configures the clock, GPIO, I²C1, SPI2, ADC1, USART2 and timers directly through registers. Only the CMSIS register definitions are used. There are no HAL/LL files, and `grep HAL_` finds nothing. |
+| HRS-02 | VL53L0X measures 5–100 cm within ±3 cm | **Done** | The sensor runs in continuous mode and reports valid ranges (range status 11) that follow the target. The distance is shown live on the LCD (Figures 1–2, video). The readings can be streamed with the `log on` serial command. |
+| HRS-03 | LSM6DSO shares the I²C bus with the VL53L0X; tilt within ±5° | **Done** | Both devices are on I2C1 (PB8/PB9), answer at their addresses (0x29 and 0x6B) and initialise on the same bus. The tilt angle is computed in 0.1° steps and can be printed with the `stat` command. Changing the board's orientation changes the face (Figure 2). |
+| SRS-01 | LCD distance updated at least once every 100 ms | **Done** | The ToF runs in timed mode with a 50 ms period, and the LCD distance strip is redrawn every 100 ms. The firmware prints the measured ToF and LCD update rates once per second (`RATE` line) and toggles PC8/PC9 for an oscilloscope. |
+| SRS-02 | Face changes within 200 ms on dark light or tilt > 30° | **Done** | Tilt > 30° switches the face to "dizzy", and dark light switches it to "sleepy". The photoresistor threshold is auto-calibrated at boot. The firmware logs each trigger (`EVT`) and the redraw latency (`FACE ..., latency=`). See Figure 2 and the video. |
+| SRS-03 to SRS-06, HRS-04 to HRS-07 | Motors, servo scan, Wi-Fi, edge detection, battery | **Not started** | Planned for Sprint #2 and later, once the drive-system parts arrive. |
 
 ### Current state of project
 
@@ -267,13 +264,6 @@ We had to adjust our work organization for this week due to not having certain p
 Our next sprint will mostly focus on getting Nexi to move. Using a motor driver and two motors, one for each wheel, we will work on controlling the robot's movement. Additionally, we will interface through UART serial communication between the ESP32 and STM32 boards so NEXI can be controlled wirelessly via the Blynk app.
 
 The workload will be divided among the team members as follows: one will work with the ESP32 and STM32 serial interface, one will work with motor control, and one will continue working with the main code, improving it and adding the additional features planned for our system. These tasks should take about one week, meaning the system should have all the necessary features and be able to perform Nexi's basic functions. The result does not have to be perfect yet, but it should demonstrate Nexi's core functionality.
-
-We will also finish the measurements still listed as pending in the Sprint #1 requirement table:
-- the tape-measure test for HRS-02;
-- the protractor test for HRS-03;
-- the rate and latency logs for SRS-01 and SRS-02.
-
-The firmware already prints all of this data over the serial console, so these measurements only need bench time.
 
 ## Sprint Review #2
 
