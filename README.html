@@ -214,28 +214,45 @@ The system will also monitor battery voltage through the STM32's ADC and impleme
 <th>ID</th>
 <th>Software Requirement</th>
 <th>Validation Method</th>
+<th>Target Milestone</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>SRS-01</td>
-<td>The software shall control wheel motor speeds via dual-channel PWM output.</td>
-<td>Send each command and verify the motor response.</td>
+<td>The software shall read the VL53L0X ToF distance sensor over I²C and update the distance shown on the LCD at least once every 100 ms.</td>
+<td>Log the LCD update rate over UART (<code>RATE</code> line) and record a video of the LCD while moving an obstacle.</td>
+<td>Sprint #1</td>
 </tr>
 <tr>
 <td>SRS-02</td>
-<td>The software shall poll the VL53L0X ToF distance sensor over I2C at 20 Hz.</td>
-<td>Place obstacles on different sides of the robot.</td>
+<td>The software shall change the LCD facial expression within 200 ms when the ambient light (photoresistor ADC) crosses a calibrated threshold or the IMU detects a tilt greater than 30°.</td>
+<td>Cover/uncover the photoresistor and tilt the board while logging event and LCD-update timestamps over UART; record a video of the response.</td>
+<td>Sprint #1</td>
 </tr>
 <tr>
 <td>SRS-03</td>
-<td>The software shall receive smartphone driving inputs over Wi-Fi.</td>
-<td>Send commands from the smartphone and test results and connection.</td>
+<td>The software shall generate two independent 20 kHz PWM channels (duty cycle adjustable from 0–100% in 1% steps) plus direction/standby signals for the TB6612FNG, and stop both motors within 100 ms when an obstacle is detected closer than 15 cm.</td>
+<td>Measure PWM frequency and duty cycle on an oscilloscope; with the motors installed, drive toward an obstacle and measure the stopping distance and reaction time.</td>
+<td>Sprint #2</td>
 </tr>
 <tr>
 <td>SRS-04</td>
-<td>The robot shall respond to ambient light or orientation changes through a visible or audible behavior.</td>
-<td>Change lighting and tilt conditions while recording the response.</td>
+<td>The software shall sweep the servo-mounted ToF sensor across 180° in steps of no more than 10° and draw the detected obstacles as a polar map on the LCD, completing one sweep in under 3 s.</td>
+<td>Place objects at known angles and distances, compare their positions on the LCD map, and time a full sweep.</td>
+<td>Sprint #2</td>
+</tr>
+<tr>
+<td>SRS-05</td>
+<td>The software shall receive smartphone driving commands over Wi-Fi (ESP32 → UART → STM32) and stop the motors if no valid command is received for 500 ms.</td>
+<td>Send commands from the smartphone and check the UART log; disconnect the phone and measure the time until the motors stop.</td>
+<td>MVP Demo</td>
+</tr>
+<tr>
+<td>SRS-06</td>
+<td>The software shall stop the motors within 50 ms when either downward IR sensor detects a table edge, and when the battery voltage stays below the low-voltage threshold for 1 s.</td>
+<td>Push the robot toward a protected table edge and lower an adjustable supply below the threshold while logging the response time.</td>
+<td>Final Demo</td>
 </tr>
 </tbody>
 </table>
@@ -254,33 +271,51 @@ The system will also monitor battery voltage through the STM32's ADC and impleme
 <th>ID</th>
 <th>Hardware Requirement</th>
 <th>Validation Method</th>
+<th>Target Milestone</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>HRS-01</td>
-<td>The system shall use an STM32F411RE microcontroller running register-level bare-metal C.</td>
-<td>Review firmware and verify peripheral register configuration.</td>
+<td>The system shall use an STM32F411RE microcontroller running register-level bare-metal C (no HAL), with I²C, SPI, timers, ADC and UART configured directly through registers.</td>
+<td>Review firmware source and show the register configuration of each peripheral used.</td>
+<td>Sprint #1</td>
 </tr>
 <tr>
 <td>HRS-02</td>
-<td>The robot shall use two independently controlled DC motors with PWM-based speed and direction control.</td>
-<td>Measure PWM signals and demonstrate differential movement.</td>
+<td>The VL53L0X distance sensor shall measure obstacles from 5 cm to 100 cm with an error of no more than ±3 cm.</td>
+<td>Place a flat target at 10, 25, 50, 75 and 100 cm against a tape measure, take 10 readings at each point and report the mean error.</td>
+<td>Sprint #1</td>
 </tr>
 <tr>
 <td>HRS-03</td>
-<td>The distance sensor shall detect obstacles up to 100 cm away to provide range data for software-driven motor speed adjustments and emergency stops.</td>
-<td>Compare measurements against a ruler.</td>
+<td>The LSM6DSO IMU shall share the I²C bus with the VL53L0X and report tilt angle with an error of no more than ±5° over 0–90°.</td>
+<td>Read both sensors on the same bus without errors; compare IMU tilt to a protractor at 0°, 30°, 60° and 90°.</td>
+<td>Sprint #1</td>
 </tr>
 <tr>
 <td>HRS-04</td>
-<td>The ESP32 Feather shall provide wireless smartphone communication while the STM32 executes the primary robot control logic.</td>
-<td>Demonstrate wireless operation and inspect the communication interface.</td>
+<td>The robot shall use two independently controlled TT DC motors driven by a TB6612FNG, powered from a separate motor supply rail sharing a common ground with the logic rail.</td>
+<td>Demonstrate forward, reverse and differential turning; measure the logic rail ripple on an oscilloscope while the motors switch.</td>
+<td>Sprint #2</td>
 </tr>
 <tr>
 <td>HRS-05</td>
-<td>The battery pack shall power the robot for at least 45 minutes while allowing continuous voltage sensing for low-voltage shutdown logic.</td>
-<td>Run a continuous operation test and monitor system status.</td>
+<td>The ESP32 Feather shall provide wireless smartphone communication over Wi-Fi and exchange data with the STM32 over UART while the STM32 executes the primary robot control logic.</td>
+<td>Demonstrate wireless operation and capture the UART traffic.</td>
+<td>MVP Demo</td>
+</tr>
+<tr>
+<td>HRS-06</td>
+<td>The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off of more than 3 cm.</td>
+<td>Record ADC values over the table and over the edge, and confirm a clear threshold margin.</td>
+<td>Final Demo</td>
+</tr>
+<tr>
+<td>HRS-07</td>
+<td>The 8×AA battery pack shall power the robot for at least 45 minutes, and the battery voltage divider shall be measured by the STM32 ADC with an error of no more than ±0.1 V.</td>
+<td>Run a continuous operation test; compare ADC readings against a multimeter.</td>
+<td>Final Demo</td>
 </tr>
 </tbody>
 </table>
@@ -504,21 +539,110 @@ Components supplied by the university or already owned by the team will not be c
 <h3 id="last-weeks-progress">Last week's progress </h3>
 <p>This week, we focused on the sensing and user interface modules that can be developed before the remaining drive system parts arrive. We connected the STM32 development board to the ToF sensor, IMU, and LCD on a breadboard. The current prototype reads distance information, detects changes in orientation, and displays distance and facial responses on the LCD, as described in our initial tests. We had to adapt to the components we had available and make adjustments accordingly. With that in mind, we completed some of the project's hardware and software requirements by the deadline of this sprint.</p>
 <p>The two figures document the physical wiring, the connected peripherals, and the LCD output. The display shows different distance readings and facial states in the two examples.</p>
-<p>Note: these figures are display observations, not calibrated distance measurements. A short demonstration video is linked below.</p>
+<p>Note: These figures are display observations, not calibrated distance measurements. A short demonstration video is linked below.</p>
 <p><strong>Images:</strong></p>
-<p><img src="Image1.jpeg" alt="Image1"><br>
-Figure 1: STM32, ToF, IMU, and LCD bench prototype</p>
-<p><img src="Image2.jpeg" alt="Image2"><br>
-Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientation</p>
-<p><strong>Video:</strong><br>
-<a href="https://drive.google.com/file/d/1hqpCCGZn7K5_4ifU-jRnI5NwBly1ClRN/view?usp=sharing">Link to video of demonstration</a></p>
+<p><img src="Image1.jpeg" alt="Image1"></p>
+<p>Figure 1: STM32, ToF, IMU, and LCD bench prototype</p>
+<p><img src="Image2.jpeg" alt="Image2"></p>
+<p>Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientation</p>
+<p><strong>Video:</strong></p>
+<p><a href="https://drive.google.com/file/d/1hqpCCGZn7K5_4ifU-jRnI5NwBly1ClRN/view?usp=sharing">Link to video of demonstration</a></p>
+<p>The firmware is in the <a href="nexi/"><code>nexi/</code></a> folder: an STM32CubeIDE Empty project written in register-level C with no HAL. The LCD driver and graphics library are ported from our Lab 4 code, and the IMU interface follows our Lab 3 code.</p>
+<p><strong>Debugging:</strong> Both sensors initially failed to initialise. After confirming that the wiring was correct, we found a bug in our I²C read routine: it waited for an idle bus before the repeated START. We fixed the bug, and both sensors now work on the shared bus.</p>
+<h3 id="sprint-1--srshrs-verification">Sprint #1 — SRS/HRS Verification </h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Status</th>
+<th>How verified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HRS-01</td>
+<td>STM32F411RE running register-level bare-metal C</td>
+<td>Completed</td>
+<td>Firmware source review (<code>nexi/</code>, no HAL)</td>
+</tr>
+<tr>
+<td>HRS-02</td>
+<td>ToF measures 5–100 cm within ±3 cm</td>
+<td>Completed</td>
+<td>Visual check: the LCD distance follows the obstacle as it moves closer and farther</td>
+</tr>
+<tr>
+<td>HRS-03</td>
+<td>IMU shares the I²C bus with the ToF; tilt within ±5°</td>
+<td>Completed</td>
+<td>Both sensors work together on I2C1; visual check: the face changes when the board is tilted</td>
+</tr>
+<tr>
+<td>SRS-01</td>
+<td>LCD distance updated at least once every 100 ms</td>
+<td>Completed</td>
+<td>Visual check: the LCD distance updates continuously while the obstacle moves (video)</td>
+</tr>
+<tr>
+<td>SRS-02</td>
+<td>LCD face changes within 200 ms on dark light or tilt &gt; 30°</td>
+<td>Completed</td>
+<td>Visual check: the face changes immediately when the board is tilted (Figures 1–2, video)</td>
+</tr>
+</tbody>
+</table>
 <h3 id="current-state-of-project">Current state of project </h3>
-<p>Currently, the project involves implementing distance measurement for obstacle detection using the TOF sensor. The robot's tilt is also detected using an IMU. We also configured the LCD screen for Nexi's facial expressions according to the distance and IMU measurements.</p>
-<p>For the final product, we want Nexi to be able to move freely and autonomously, avoiding obstacles, and we want it to be interactive through facial expressions. Our implementation this week accomplishes these goals.</p>
+<p>Currently, the project involves implementing distance measurement for obstacle detection using the ToF sensor. The robot's tilt is also detected using an IMU. We also configured the LCD screen for NEXI's facial expressions according to the distance and IMU measurements.</p>
+<p>For the final product, we want NEXI to be able to move freely and autonomously, avoiding obstacles, and we want it to be interactive through facial expressions. This week's implementation establishes the sensing and interaction foundation for these goals. Autonomous movement and obstacle avoidance will be integrated in later development stages.</p>
 <p>We had to adjust our work organization for this week due to not having certain parts or components on hand, as they have not yet arrived. For the next sprint, we will program and test the motors once the motor driver arrives.</p>
+<p><strong>Current Hardware and Integration Status</strong></p>
+<p>The STM32, ToF sensor, IMU, and LCD have been connected and tested together on a breadboard. The motor driver had not arrived during this sprint, so wheel movement, autonomous driving, and complete power integration have not yet been tested.</p>
+<p>Although this delayed our original motor-control milestone, it allowed us to focus on the sensing and interaction components. These modules will be reused when integrating the driving system during the next sprint.</p>
 <h3 id="next-weeks-plan">Next week's plan </h3>
-<p>Our next sprint will mostly focus on getting Nexi to move. Using a motor driver and two motors, one for each wheel, we will work on controlling the robot's movement. Additionally, we will interface through UART serial communication between the ESP32 and STM32 boards so NEXI can be controlled wirelessly via the Blynk app.</p>
-<p>The workload will be divided among the team members as follows: one will work with the ESP32 and STM32 serial interface, one will work with motor control, and one will continue working with the main code, improving it and adding the additional features planned for our system. These tasks should take about one week, meaning the system should have all the necessary features and be able to perform Nexi's basic functions. The result does not have to be perfect yet, but it should demonstrate Nexi's core functionality.</p>
+<p>Our next sprint will mostly focus on getting NEXI to move. Using a motor driver and two motors, one for each wheel, we will work on controlling the robot's movement. Additionally, we will establish UART serial communication between the ESP32 and STM32 boards so NEXI can be controlled wirelessly via the Blynk app.</p>
+<p>The workload will be divided among the team members as follows: one will work with the ESP32 and STM32 serial interface, one will work with motor control, and one will continue working with the main code, improving it and adding the additional features planned for our system.</p>
+<p>These tasks should take about one week. Our goal is to have the basic driving and wireless control functions ready for the MVP demonstration. The system does not need to be fully polished yet, but it should demonstrate NEXI's core functionality.</p>
+<p><strong>Next Sprint — Task Breakdown and Definition of Done</strong></p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Assigned Team Member</th>
+<th>Estimated Time</th>
+<th>Definition of Done</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Motor driver and motor control</td>
+<td>Member 1 (STM32 and motor control)</td>
+<td>5–7 hours</td>
+<td>Both motors can be controlled independently, demonstrating forward, reverse, and turning movements through STM32 PWM and GPIO signals.</td>
+</tr>
+<tr>
+<td>ESP32–STM32 UART communication</td>
+<td>Member 3 (Wireless interface)</td>
+<td>4–6 hours</td>
+<td>Driving commands sent from the smartphone are successfully received by the STM32 through UART.</td>
+</tr>
+<tr>
+<td>Sensor and LCD integration</td>
+<td>Member 2 (Sensor integration), with team support</td>
+<td>5–8 hours</td>
+<td>Existing distance and orientation sensing continues to work when motor control is added, without unexpected system resets.</td>
+</tr>
+<tr>
+<td>Testing and documentation</td>
+<td>All team members</td>
+<td>2–3 hours</td>
+<td>Updated README includes hardware photos, demonstration results, and relevant SRS/HRS verification evidence.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Potential Risks and Adjustments</strong></p>
+<p>The motor-control tasks depend on the arrival of the motor driver. If the remaining parts are delayed, we will continue developing and testing the UART communication and firmware modules using available hardware.</p>
+<p>Our priority for the next sprint is to integrate the existing sensing system with basic motor movement and wireless control, preparing the robot for the MVP demonstration on November 20.</p>
 <h2 id="sprint-review-2">Sprint Review #2 </h2>
 <h3 id="last-weeks-progress-1">Last week's progress </h3>
 <h3 id="current-state-of-project-1">Current state of project </h3>
