@@ -1,0 +1,339 @@
+/**
+ ******************************************************************************
+ * @file           : main.c
+ * @author         : NEXI team (ESE5190 Team 18, 404 Not Found)
+ * @brief          : Main program body: NEXI Sprint #1 application
+ ******************************************************************************
+ * @attention
+ *
+ *  SRS-01  VL53L0X polled at 20 Hz, distance shown on the LCD at 10 Hz
+ *  SRS-02  LCD face changes within 200 ms on dark ambient light or >30 deg tilt
+ *  HRS-01  bare-metal C, CMSIS register definitions only (no HAL)
+ *  HRS-02  distance accuracy check: "log on" streams readings for the ruler test
+ *  HRS-03  LSM6DSO shares I2C1 with the VL53L0X, tilt angle reported in 0.1 deg
+ *
+ * Scope test points: PC8 toggles on every ToF sample, PC9 on every LCD
+ * distance update. Serial console on the ST-Link VCP, 115200 8N1; type
+ * "help" for commands.
+ *
+ * Copyright (c) 2026 ESE5190 Team 18 (404 Not Found).
+ *
+ ******************************************************************************
+ */
+
+#include "adc.h"
+#include "board.h"
+#include "clock.h"
+#include "face.h"
+#include "gpio.h"
+#include "i2c.h"
+#include "imu.h"
+#include "LCD_GFX.h"
+#include "ST7735.h"
+#include "uart.h"
+#include "vl53l0x.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* ------------------------------------------------------------ tuning */
+#define TOF_PERIOD_MS       50U   /* 20 Hz                                  */
+#define LCD_PERIOD_MS       100U  /* 10 Hz                                  */
+#define SENSE_PERIOD_MS     20U   /* light + IMU sampled at 50 Hz           */
+#define TOF_STALE_MS        500U  /* show "--" if no sample for this long   */
+
+#define TILT_ON_DECI        300   /* > 30.0 deg -> tilted                   */
+#define TILT_OFF_DECI       250   /* < 25.0 deg -> level again              */
+#define DARK_ON_PCT         50U   /* below 50 % of boot ambient -> dark     */
+#define DARK_OFF_PCT        65U   /* above 65 % -> bright again             */
+
+#define NEAR_ON_MM          150U
+#define NEAR_OFF_MM         180U
+#define MID_ON_MM           400U
+#define MID_OFF_MM          450U
+
+/* ------------------------------------------------------------ state */
+typedef struct {
+    bool tof_ok, imu_ok;
+    vl53l0x_result_t tof;
+    uint32_t tof_ms;          /* time of last ToF sample */
+    uint16_t light, dark_on, dark_off;
+    int16_t tilt_deci;
+    bool dark, tilted;
+    uint8_t zone;             /* 0 far, 1 mid, 2 near */
+    face_t face;
+    uint32_t event_ms;        /* when the input that changes the face was seen */
+    bool log_tof;
+    uint32_t n_tof, n_lcd;    /* per-second counters for the RATE line */
+} app_t;
+
+static app_t s;
+
+/* ------------------------------------------------------------ console */
+static void cmd_help(void)
+{
+    puts("commands:\n"
+         "  help            this text\n"
+         "  stat            print sensor state\n"
+         "  log on|off      stream every ToF sample (TOF,<ms>,<mm>,<status>)\n"
+         "  scan            I2C bus scan\n"
+         "  face <0-4>      force a face for a test (normal/happy/surprised/sleepy/dizzy)");
+}
+
+static void cmd_scan(void)
+{
+    printf("I2C scan:");
+    for (uint8_t a = 0x08; a < 0x78; a++) {
+        if (i2c_probe(a)) {
+            printf(" 0x%02X", a);
+        }
+    }
+    printf("  (errors so far %lu)\n", (unsigned long)i2c_error_count());
+}
+
+static void cmd_stat(void)
+{
+    printf("STAT,t=%lu,tof=%u mm st=%u valid=%d,light=%u (dark<%u),dark=%d,tilt=%d.%d deg,tilted=%d,face=%s\n",
+           (unsigned long)millis(), s.tof.range_mm, s.tof.status, s.tof.valid, s.light, s.dark_on, s.dark,
+           s.tilt_deci / 10, abs(s.tilt_deci % 10), s.tilted, face_name(s.face));
+}
+
+static void handle_line(char *line)
+{
+    char *argv[4] = {0};
+    int argc = 0;
+    for (char *tok = strtok(line, " \t"); tok && argc < 4; tok = strtok(NULL, " \t")) {
+        argv[argc++] = tok;
+    }
+    if (argc == 0) {
+        return;
+    }
+
+    if (!strcmp(argv[0], "help")) {
+        cmd_help();
+    } else if (!strcmp(argv[0], "stat")) {
+        cmd_stat();
+    } else if (!strcmp(argv[0], "scan")) {
+        cmd_scan();
+    } else if (!strcmp(argv[0], "log") && argc == 2) {
+        s.log_tof = !strcmp(argv[1], "on");
+        printf("ToF logging %s\n", s.log_tof ? "on" : "off");
+    } else if (!strcmp(argv[0], "face") && argc == 2) {
+        int f = atoi(argv[1]);
+        if (f >= 0 && f < FACE_COUNT) {
+            face_draw((face_t)f);
+            printf("forced face %s (auto update resumes on next input change)\n", face_name((face_t)f));
+        }
+    } else {
+        printf("unknown command '%s', type help\n", argv[0]);
+    }
+}
+
+static void console_poll(void)
+{
+    static char buf[48];
+    static uint8_t len;
+    char c;
+    while (uart_getc(&c)) {
+        if (c == '\r' || c == '\n') {
+            uart_puts("\n");
+            buf[len] = '\0';
+            handle_line(buf);
+            len = 0;
+        } else if ((c == '\b' || c == 0x7F) && len > 0) {
+            len--;
+            uart_puts("\b \b");
+        } else if (len < sizeof buf - 1 && c >= ' ') {
+            buf[len++] = c;
+            uart_putc(c); /* echo */
+        }
+    }
+}
+
+/* ------------------------------------------------------------ behaviour */
+static face_t choose_face(void)
+{
+    if (s.tilted) {
+        return FACE_DIZZY;
+    }
+    if (s.dark) {
+        return FACE_SLEEPY;
+    }
+    if (s.zone == 2) {
+        return FACE_SURPRISED;
+    }
+    if (s.zone == 1) {
+        return FACE_HAPPY;
+    }
+    return FACE_NORMAL;
+}
+
+static void update_zone(void)
+{
+    uint16_t mm = s.tof.valid ? s.tof.range_mm : 0xFFFF;
+    uint8_t z = s.zone;
+    if (mm < NEAR_ON_MM) {
+        z = 2;
+    } else if (mm < MID_ON_MM) {
+        z = (s.zone == 2 && mm < NEAR_OFF_MM) ? 2 : 1;
+    } else {
+        z = (s.zone == 1 && mm < MID_OFF_MM) ? 1 : 0;
+    }
+    if (z != s.zone) {
+        s.zone = z;
+        s.event_ms = millis();
+    }
+}
+
+static void sense(void)
+{
+    uint32_t now = millis();
+
+    /* Ambient light (higher ADC = brighter with LDR on the 3V3 side) */
+    s.light = adc_read_avg(LDR_ADC_CH, 4);
+    bool dark = s.dark ? (s.light < s.dark_off) : (s.light < s.dark_on);
+    if (dark != s.dark) {
+        s.dark = dark;
+        s.event_ms = now;
+        printf("EVT,%lu,light,%s,adc=%u\n", (unsigned long)now, dark ? "dark" : "bright", s.light);
+    }
+
+    /* Tilt */
+    IMU_Data_t imu;
+    if (s.imu_ok && IMU_getAll(&imu) == 0) {
+        s.tilt_deci = IMU_tiltDeciDeg(&imu);
+        bool tilted = s.tilted ? (s.tilt_deci > TILT_OFF_DECI) : (s.tilt_deci > TILT_ON_DECI);
+        if (tilted != s.tilted) {
+            s.tilted = tilted;
+            s.event_ms = now;
+            printf("EVT,%lu,tilt,%s,deg=%d.%d\n", (unsigned long)now, tilted ? "on" : "off", s.tilt_deci / 10,
+                   abs(s.tilt_deci % 10));
+        }
+    }
+}
+
+static void calibrate_light(void)
+{
+    uint32_t sum = 0;
+    for (int i = 0; i < 16; i++) {
+        sum += adc_read_avg(LDR_ADC_CH, 4);
+        delay_ms(20);
+    }
+    uint16_t base = (uint16_t)(sum / 16U);
+    s.dark_on = (uint16_t)((base * DARK_ON_PCT) / 100U);
+    s.dark_off = (uint16_t)((base * DARK_OFF_PCT) / 100U);
+    printf("light baseline adc=%u -> dark below %u, bright above %u\n", base, s.dark_on, s.dark_off);
+}
+
+static void splash(void)
+{
+    LCD_setScreen(BLACK);
+    LCD_drawStringScaled(44, 20, "NEXI", CYAN, BLACK, 4);
+    LCD_drawStringScaled(34, 64, s.tof_ok ? "ToF  OK" : "ToF  FAIL", s.tof_ok ? GREEN : RED, BLACK, 2);
+    LCD_drawStringScaled(34, 84, s.imu_ok ? "IMU  OK" : "IMU  FAIL", s.imu_ok ? GREEN : RED, BLACK, 2);
+    LCD_drawStringScaled(26, 110, "calibrating light", GRAY, BLACK, 1);
+}
+
+/* ------------------------------------------------------------ main */
+int main(void)
+{
+    clock_init();
+    systick_init();
+    uart_init(DEBUG_UART_BAUD);
+
+    gpio_output(LED_PORT, LED_PIN);
+    gpio_output(TP_TOF_PORT, TP_TOF_PIN);
+    gpio_output(TP_LCD_PORT, TP_LCD_PIN);
+
+    printf("\n\nNEXI sprint 1 firmware, SYSCLK %lu MHz\n", (unsigned long)(SystemCoreClock / 1000000U));
+
+    i2c_init();
+    adc_init();
+    adc_enable_pin(LDR_ADC_PORT, LDR_ADC_PIN);
+    lcd_init();
+
+    s.tof_ok = vl53l0x_init();
+    if (s.tof_ok) {
+        s.tof_ok = vl53l0x_start_continuous(TOF_PERIOD_MS);
+    }
+    printf("VL53L0X: %s, timing budget %lu us\n", s.tof_ok ? "ok" : "NOT FOUND",
+           (unsigned long)vl53l0x_get_timing_budget());
+
+    /* Lab 3 used 0x6B; fall back to 0x6A if SDO is pulled low on this board */
+    s.imu_ok = (IMU_init(0x6B) == 0) || (IMU_init(0x6A) == 0);
+    printf("LSM6DSO: %s (addr 0x%02X)\n", s.imu_ok ? "ok" : "NOT FOUND", IMU_address());
+
+    splash();
+    calibrate_light();
+    delay_ms(400);
+
+    s.face = choose_face();
+    face_draw(s.face);
+    status_draw_static();
+    status_draw_distance(0, false);
+    cmd_help();
+
+    uint32_t t_sense = 0, t_lcd = 0, t_led = 0, t_rate = millis();
+
+    for (;;) {
+        uint32_t now = millis();
+
+        /* ---- ToF: sensor runs in timed mode, we just collect samples ---- */
+        vl53l0x_result_t r;
+        if (s.tof_ok && vl53l0x_poll(&r)) {
+            gpio_toggle(TP_TOF_PORT, TP_TOF_PIN);
+            s.tof = r;
+            s.tof_ms = now;
+            s.n_tof++;
+            update_zone();
+            if (s.log_tof) {
+                printf("TOF,%lu,%u,%u\n", (unsigned long)now, r.range_mm, r.status);
+            }
+        }
+
+        /* ---- light + IMU at 50 Hz ---- */
+        if (now - t_sense >= SENSE_PERIOD_MS) {
+            t_sense = now;
+            sense();
+        }
+
+        /* ---- face: redraw only when the chosen expression changes ---- */
+        face_t f = choose_face();
+        if (f != s.face) {
+            s.face = f;
+            face_draw(f);
+            uint32_t done = millis();
+            printf("FACE,%lu,%s,latency=%lu ms\n", (unsigned long)done, face_name(f),
+                   (unsigned long)(done - s.event_ms));
+        }
+
+        /* ---- distance on the LCD at 10 Hz ---- */
+        if (now - t_lcd >= LCD_PERIOD_MS) {
+            t_lcd = now;
+            bool fresh = s.tof_ok && (now - s.tof_ms) < TOF_STALE_MS;
+            status_draw_distance(s.tof.range_mm, fresh && s.tof.valid);
+            gpio_toggle(TP_LCD_PORT, TP_LCD_PIN);
+            s.n_lcd++;
+        }
+
+        /* ---- once per second: measured update rates (SRS-01 evidence) ---- */
+        if (now - t_rate >= 1000U) {
+            if (!s.log_tof) {
+                printf("RATE,%lu,tof=%lu Hz,lcd=%lu Hz,dist=%u mm,light=%u,tilt=%d.%d\n", (unsigned long)now,
+                       (unsigned long)s.n_tof, (unsigned long)s.n_lcd, s.tof.range_mm, s.light, s.tilt_deci / 10,
+                       abs(s.tilt_deci % 10));
+            }
+            s.n_tof = 0;
+            s.n_lcd = 0;
+            t_rate += 1000U;
+        }
+
+        /* ---- heartbeat ---- */
+        if (now - t_led >= 500U) {
+            t_led = now;
+            gpio_toggle(LED_PORT, LED_PIN);
+        }
+
+        console_poll();
+    }
+}
