@@ -251,6 +251,10 @@ All Sprint #1 requirements are complete. The table below summarizes the evidence
 | SRS-02 | Face changes within 200 ms on dark light or tilt > 30° | **Done** | Tilt > 30° switches the face to "dizzy", and dark light switches it to "sleepy". The photoresistor threshold is auto-calibrated at boot. The firmware logs each trigger (`EVT`) and the redraw latency (`FACE ..., latency=`). See Figure 2 and the video. |
 | SRS-03 to SRS-06, HRS-04 to HRS-07 | Motors, servo scan, Wi-Fi, edge detection, battery | **Not started** | Planned for Sprint #2 and later, once the drive-system parts arrive. |
 
+**Verified with measurement tools this sprint:**
+- **HRS-02 (hardware):** we placed a flat target at known distances and compared the ToF readings against a tape measure.
+- **SRS-01 (software):** we checked the LCD distance update rate in the serial console log (`RATE` line, ST-Link virtual COM port).
+
 ### Current state of project
 
 Currently, the project involves implementing distance measurement for obstacle detection using the TOF sensor. The robot's tilt is also detected using an IMU. We also configured the LCD screen for Nexi's facial expressions according to the distance and IMU measurements. 
