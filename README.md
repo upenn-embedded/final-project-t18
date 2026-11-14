@@ -239,12 +239,7 @@ Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientat
 
 [Link to video of demonstration](https://drive.google.com/file/d/1hqpCCGZn7K5_4ifU-jRnI5NwBly1ClRN/view?usp=sharing)
 
-**Firmware and GitHub commits:**
-
 The firmware is in the [`nexi/`](nexi/) folder: an STM32CubeIDE Empty project written in register-level C with no HAL. The LCD driver and graphics library are ported from our Lab 4 code, and the IMU interface follows our Lab 3 code.
-
-- [`02c1385`](https://github.com/upenn-embedded/final-project-t18/commit/02c13857a2ebe06383097a826e326b7d1ca07825): Sprint #1 firmware (ToF, IMU, LCD faces, serial console)
-- [`72624e8`](https://github.com/upenn-embedded/final-project-t18/commit/72624e8b05c9934160c3e84160f62d09faabc6f8): I²C read fix (see the debugging note below)
 
 **Debugging note: I²C bring-up**
 
