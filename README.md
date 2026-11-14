@@ -241,14 +241,7 @@ Figure 2: STM32, ToF, IMU, and LCD bench prototype with a different IMU orientat
 
 The firmware is in the [`nexi/`](nexi/) folder: an STM32CubeIDE Empty project written in register-level C with no HAL. The LCD driver and graphics library are ported from our Lab 4 code, and the IMU interface follows our Lab 3 code.
 
-**Debugging note: I²C bring-up**
-
-On the first run, both the ToF sensor and the IMU reported a failed initialisation, so we suspected the wiring. To narrow it down, we read the STM32 registers over the ST-Link while the program was running:
-- The I2C1 registers and the PB8/PB9 pin settings were correct.
-- Both lines stayed high with the internal pull-ups disabled, so the sensor boards were powered and connected.
-- An address probe sent by hand through the registers was acknowledged at 0x29 (ToF) and 0x6B (IMU).
-
-This ruled out the hardware. The cause was in our I²C read routine: it waited for the bus to be idle before the repeated START, but during a register read the bus is still held by the same transaction. The routine timed out and reset the peripheral, so every read failed. After the fix, both sensors initialise and respond on the shared bus.
+**Debugging:** Both sensors initially failed to initialise. After confirming that the wiring was correct, we found a bug in our I²C read routine: it waited for an idle bus before the repeated START. We fixed the bug, and both sensors now work on the shared bus.
 
 ### Sprint #1 — SRS/HRS Verification
 
