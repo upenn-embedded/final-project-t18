@@ -28,6 +28,7 @@
 #include "gpio.h"
 #include "i2c.h"
 #include "imu.h"
+#include "motor.h"
 #include "LCD_GFX.h"
 #include "ST7735.h"
 #include "uart.h"
@@ -41,6 +42,11 @@
 #define LCD_PERIOD_MS       100U  /* 10 Hz                                  */
 #define SENSE_PERIOD_MS     20U   /* light + IMU sampled at 50 Hz           */
 #define TOF_STALE_MS        500U  /* show "--" if no sample for this long   */
+/* Motor-only validation: set 1 ONLY with wheels lifted and motor VM kill switch. */
+/* Restore 0 before any driving or obstacle-avoidance demonstration. */
+#define MOTOR_BENCH_MODE     0
+#define MOTOR_TIMEOUT_MS    3000U /* UART manual commands expire in 3 s  */
+#define MOTOR_TOF_STALE_MS  150U  /* brake if ToF data is too old       */
 
 #define TILT_ON_DECI        300   /* > 30.0 deg -> tilted                   */
 #define TILT_OFF_DECI       250   /* < 25.0 deg -> level again              */
@@ -68,6 +74,92 @@ typedef struct {
 } app_t;
 
 static app_t s;
+static bool s_motor_running;
+static uint32_t s_motor_command_ms;
+
+/* ------------------------------------------------------------ motor safety */
+static const char *motor_block_reason(uint32_t now, bool starting)
+{
+#if MOTOR_BENCH_MODE
+    (void)now;
+    (void)starting;
+    return NULL; /* ONLY for raised-wheel bench verification. */
+#else
+    if (!s.tof_ok || !s.tof.valid) return "ToF invalid";
+    if ((now - s.tof_ms) > MOTOR_TOF_STALE_MS) return "ToF stale";
+    if (s.tilted) return "tilted";
+    /* Starting requires 18 cm clearance; while moving stop below 15 cm. */
+    uint16_t limit = starting ? NEAR_OFF_MM : NEAR_ON_MM;
+    if (s.tof.range_mm < limit) return "obstacle too close";
+    return NULL;
+#endif
+}
+
+static void motor_safety_tick(uint32_t now)
+{
+    if (!s_motor_running) return;
+
+    const char *reason = motor_block_reason(now, false);
+    if (reason != NULL) {
+        motor_brake();
+        s_motor_running = false;
+        printf("MOTOR,STOP,safety=%s,t=%lu\n", reason, (unsigned long)now);
+    } else if ((now - s_motor_command_ms) >= MOTOR_TIMEOUT_MS) {
+        motor_brake();
+        s_motor_running = false;
+        printf("MOTOR,STOP,manual-command-timeout,t=%lu\n", (unsigned long)now);
+    }
+}
+
+static bool parse_motor_percent(const char *text, int16_t *out)
+{
+    char *end;
+    long value = strtol(text, &end, 10);
+    if (end == text || *end != '\0' || value < -100 || value > 100) return false;
+    *out = (int16_t)value;
+    return true;
+}
+
+static void cmd_motor(int argc, char *argv[])
+{
+    if (argc == 2 && !strcmp(argv[1], "stop")) {
+        motor_brake();
+        s_motor_running = false;
+        puts("MOTOR,STOP,manual");
+    } else if (argc == 2 && !strcmp(argv[1], "stat")) {
+        printf("MOTOR,STAT,left=%d,right=%d,active=%u,bench=%u,ToF=%u mm,valid=%u,t=%lu\n",
+               motor_left_command(), motor_right_command(), (unsigned)s_motor_running,
+               (unsigned)MOTOR_BENCH_MODE, s.tof.range_mm, (unsigned)s.tof.valid,
+               (unsigned long)millis());
+    } else if (argc == 3) {
+        int16_t left, right;
+        if (!parse_motor_percent(argv[1], &left) || !parse_motor_percent(argv[2], &right)) {
+            puts("motor usage: motor <-100..100> <-100..100>");
+            return;
+        }
+        if (left == 0 && right == 0) {
+            motor_brake();
+            s_motor_running = false;
+            puts("MOTOR,STOP,zero-speed");
+            return;
+        }
+        uint32_t now = millis();
+        const char *reason = motor_block_reason(now, true);
+        if (reason != NULL) {
+            motor_brake();
+            s_motor_running = false;
+            printf("MOTOR,BLOCKED,%s\n", reason);
+            return;
+        }
+        motor_drive(left, right);
+        s_motor_running = true;
+        s_motor_command_ms = now;
+        printf("MOTOR,DRIVE,L=%d,R=%d,timeout=%lu ms\n", left, right,
+               (unsigned long)MOTOR_TIMEOUT_MS);
+    } else {
+        puts("motor commands: motor <left%> <right%> | motor stop | motor stat");
+    }
+}
 
 /* ------------------------------------------------------------ console */
 static void cmd_help(void)
@@ -77,7 +169,10 @@ static void cmd_help(void)
          "  stat            print sensor state\n"
          "  log on|off      stream every ToF sample (TOF,<ms>,<mm>,<status>)\n"
          "  scan            I2C bus scan\n"
-         "  face <0-4>      force a face for a test (normal/happy/surprised/sleepy/dizzy)");
+         "  face <0-4>      force a face for a test (normal/happy/surprised/sleepy/dizzy)\n"
+         "  motor L R       signed PWM percent (-100..100), expires after 3 s\n"
+         "  motor stop      short-brake both motors\n"
+         "  motor stat      print motor and ToF status");
 }
 
 static void cmd_scan(void)
@@ -118,6 +213,8 @@ static void handle_line(char *line)
     } else if (!strcmp(argv[0], "log") && argc == 2) {
         s.log_tof = !strcmp(argv[1], "on");
         printf("ToF logging %s\n", s.log_tof ? "on" : "off");
+    } else if (!strcmp(argv[0], "motor")) {
+        cmd_motor(argc, argv);
     } else if (!strcmp(argv[0], "face") && argc == 2) {
         int f = atoi(argv[1]);
         if (f >= 0 && f < FACE_COUNT) {
@@ -244,8 +341,12 @@ int main(void)
     gpio_output(LED_PORT, LED_PIN);
     gpio_output(TP_TOF_PORT, TP_TOF_PIN);
     gpio_output(TP_LCD_PORT, TP_LCD_PIN);
+    motor_init(); /* TIM3 + TB6612; safe short-brake at startup */
 
     printf("\n\nNEXI sprint 1 firmware, SYSCLK %lu MHz\n", (unsigned long)(SystemCoreClock / 1000000U));
+
+    printf("Motor: TIM3 20 kHz PWM PA6/PA7, bench mode=%u (wheels raised if 1)\n",
+           (unsigned)MOTOR_BENCH_MODE);
 
     i2c_init();
     adc_init();
@@ -277,6 +378,7 @@ int main(void)
 
     for (;;) {
         uint32_t now = millis();
+        motor_safety_tick(now);
 
         /* ---- ToF: sensor runs in timed mode, we just collect samples ---- */
         vl53l0x_result_t r;
@@ -286,6 +388,8 @@ int main(void)
             s.tof_ms = now;
             s.n_tof++;
             update_zone();
+            /* Emergency brake as soon as a new sample indicates a hazard. */
+            motor_safety_tick(millis());
             if (s.log_tof) {
                 printf("TOF,%lu,%u,%u\n", (unsigned long)now, r.range_mm, r.status);
             }
@@ -295,6 +399,7 @@ int main(void)
         if (now - t_sense >= SENSE_PERIOD_MS) {
             t_sense = now;
             sense();
+            motor_safety_tick(millis());
         }
 
         /* ---- face: redraw only when the chosen expression changes ---- */

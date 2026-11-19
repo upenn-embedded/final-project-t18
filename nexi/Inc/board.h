@@ -52,8 +52,28 @@
 #define TP_LCD_PORT      GPIOC         /* toggles on every LCD distance draw */
 #define TP_LCD_PIN       9
 
-/* ---------------- Reserved for later sprints (not used in Sprint #1) ---------------- */
-/* Motor PWM (TB6612FNG): TIM3_CH1 PA6, TIM3_CH2 PA7; AIN1/AIN2/BIN1/BIN2/STBY PC0..PC4 */
+/* ---------------- Motor: TB6612FNG (Sprint #2) ---------------- */
+/* TIM3_CH1 PA6 = D12, TIM3_CH2 PA7 = D11, AF2. */
+#define MOTOR_PWM_HZ          20000UL
+#define MOTOR_PWMA_PIN        6
+#define MOTOR_PWMB_PIN        7
+/* PC0/PC1: CN7-38/CN7-36 (confirm solder bridges SB51/SB56). */
+/* PC2/PC3: CN7-35/CN7-37; PC4: CN10-34. */
+#define MOTOR_AIN1_PORT       GPIOC
+#define MOTOR_AIN1_PIN        0
+#define MOTOR_AIN2_PORT       GPIOC
+#define MOTOR_AIN2_PIN        1
+#define MOTOR_BIN1_PORT       GPIOC
+#define MOTOR_BIN1_PIN        2
+#define MOTOR_BIN2_PORT       GPIOC
+#define MOTOR_BIN2_PIN        3
+#define MOTOR_STBY_PORT       GPIOC
+#define MOTOR_STBY_PIN        4
+/* If a mirrored motor turns backward for a positive command, change 0 -> 1. */
+#define MOTOR_LEFT_REVERSE    0
+#define MOTOR_RIGHT_REVERSE   0
+
+/* ---------------- Reserved for later sprints ---------------- */
 /* Servo (SG92R): TIM4_CH1 PB6, 50 Hz                                    */
 /* Battery voltage divider: ADC1 IN1 (PA1)                               */
 /* USART6: PC6 = TX, PC7 = RX -> ESP32 Feather                            */
