@@ -1,29 +1,31 @@
 {
-    "configurations": [
-        {
-            "name": "nexi (STM32F411RE, bare metal)",
-            "compilerPath": "${env:HOME}/tool/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc",
-            "compilerArgs": [
-                "-mcpu=cortex-m4",
-                "-mthumb",
-                "-mfpu=fpv4-sp-d16",
-                "-mfloat-abi=hard"
-            ],
-            "includePath": [
-                "${workspaceFolder}/nexi/Inc",
-                "${workspaceFolder}/nexi/Drivers/CMSIS/Include",
-                "${workspaceFolder}/nexi/Drivers/CMSIS/Device/ST/STM32F4xx/Include"
-            ],
-            "defines": [
-                "DEBUG",
-                "STM32",
-                "STM32F4",
-                "STM32F411RETx",
-                "STM32F411xE"
-            ],
-            "cStandard": "gnu11",
-            "intelliSenseMode": "linux-gcc-arm"
-        }
-    ],
-    "version": 4
+  "configurations": [
+    {
+      "name": "windows-gcc-x64",
+      "compilerPath": "${env:HOME}/tool/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc",
+      "compilerArgs": [
+        "-mcpu=cortex-m4",
+        "-mthumb",
+        "-mfpu=fpv4-sp-d16",
+        "-mfloat-abi=hard"
+      ],
+      "includePath": [
+        "${workspaceFolder}/**",
+        "${workspaceFolder}/nexi/Inc",
+        "${workspaceFolder}/nexi/Drivers/CMSIS/Include",
+        "${workspaceFolder}/nexi/Drivers/CMSIS/Device/ST/STM32F4xx/Include"
+      ],
+      "defines": [
+        "DEBUG",
+        "STM32",
+        "STM32F4",
+        "STM32F411RETx",
+        "STM32F411xE"
+      ],
+      "cStandard": "gnu11",
+      "intelliSenseMode": "windows-gcc-x64",
+      "cppStandard": "${default}"
+    }
+  ],
+  "version": 4
 }
