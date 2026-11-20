@@ -311,8 +311,9 @@ Figure 3: STM32 and ESP32 UART setup and Blynk implementation
 
 ### Current state of project
 
+We have developed most of the critical aspects of the project. The Nexi prototype features an LCD screen, wheels, and various sensors, including ToF and IR. We have also established the communication protocol for receiving commands. Now, it just needs to be assembled.
 
-We have developed the majority of the critical aspects of the project. The Nexi prototype has an LCD screen, wheels, and sensors (ToF, IR, etc.). The communication protocol for receiving commands has also been established. Now, it just needs to be assembled, and all of these need to be put together.
+The final product will be able to move both autonomously and manually. It will have an expressive face through the LCD screen and sensors that will aid its autonomous movement. The work done during sprints 1 and 2 will help achieve these goals and ensure that Nexi is a successful companion.
 
 ### Next week's plan
 
