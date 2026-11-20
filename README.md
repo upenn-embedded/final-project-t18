@@ -290,7 +290,9 @@ The motor-control tasks depend on the arrival of the motor driver. If the remain
 
 Our priority for the next sprint is to integrate the existing sensing system with basic motor movement and wireless control, preparing the robot for the MVP demonstration on November 20.
 
+
 ## Sprint Review #2
+
 
 ### Last week's progress
 
@@ -304,6 +306,8 @@ Figure 3: STM32 and ESP32 UART setup and Blynk implementation
 
 
 ### Current state of project
+
+
 
 ### Next week's plan
 
