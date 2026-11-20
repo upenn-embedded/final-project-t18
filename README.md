@@ -302,7 +302,13 @@ We implemented pulse width modulation (PWM) to control the two motors that will 
 
 ![Image3](Image3.jpeg)
 
-Figure 3: STM32 and ESP32 UART setup and Blynk implementation
+Figure 3: STM32 and ESP32 UART test setup and Blynk implementation 
+
+**Video:**
+
+[Link to video of demonstration](https://drive.google.com/file/d/1aa-ACcj9RK0w1FjGm46lf9bscg3Jp9vo/view?usp=sharing)
+
+The video demonstrates how the direction of the motors can be controlled wirelessly through buttons in the Blynk app.
 
 ### Sprint #2 — SRS/HRS Verification
 
