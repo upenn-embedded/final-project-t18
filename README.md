@@ -290,13 +290,42 @@ The motor-control tasks depend on the arrival of the motor driver. If the remain
 
 Our priority for the next sprint is to integrate the existing sensing system with basic motor movement and wireless control, preparing the robot for the MVP demonstration on November 20.
 
+
 ## Sprint Review #2
+
 
 ### Last week's progress
 
+Over the past week, we focused on developing motor control and ESP32 and STM32 UART communication, as well as implementing two IR sensors to distinguish between a table surface and a drop-off. 
+
+We implemented pulse width modulation (PWM) to control the two motors that will move the wheels of our robot, Nexi. We tested their functionality by giving commands to the STM32 through the terminal. This way, we tested forward, backward, right, and left turns, as well as speed. Additionally, separate library codes (source and header files) were developed to establish UART communication between the STM32 and ESP32. We also developed the code to configure the UART for the ESP32, as well as the setup and link for the Blynk app that will control NEXI manually. We tested this functionality with a test code in the STM32 that lit LEDs based on commands sent by the ESP32 according to the Blynk input. Additionally, two downward-facing QTR-HD-01A IR sensors were implemented to distinguish between a table surface and a drop-off by detecting light readings. The ADC was used for this implementation.
+
+![Image3](Image3.jpeg)
+
+Figure 3: STM32 and ESP32 UART setup and Blynk implementation
+
+### Sprint #2 — SRS/HRS Verification
+
+| ID | Requirement | Status | How verified |
+|---|---|---|---|
+| HRS-04 | The robot shall use two independently controlled TT DC motors driven by a TB6612FNG, powered from a separate motor supply rail sharing a common ground with the logic rail. | Completed | Demonstrating forward, reverse and differential turning |
+| HRS-05 | The ESP32 Feather shall provide wireless communication over Wi-Fi and exchange data with the STM32 over UART while the STM32 executes the primary robot control logic. | Completed | Test code developed and output was seen through lit LEDs |
+| HRS-06 | The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off. | Completed |  |
+| SRS-05 | The software shall receive smartphone driving commands over Wi-Fi (ESP32 → UART → STM32) and stop if no valid command is received. | Completed | Sending commands from the Blynk app and checking the UART communication.  |
+|  |  |  |  |
+|  |  |  |  |
+
 ### Current state of project
 
+We have developed most of the critical aspects of the project. The Nexi prototype features an LCD screen, wheels, and various sensors, including ToF and IR. We have also established the communication protocol for receiving commands. Now, it just needs to be assembled.
+
+The final product will be able to move both autonomously and manually. It will have an expressive face through the LCD screen and sensors that will aid its autonomous movement. The work done during sprints 1 and 2 will help achieve these goals and ensure that Nexi is a successful companion.
+
 ### Next week's plan
+
+For the remaining days before the MVP demo, we will need to compile the main code for Nexi's autonomous and manual controls, as well as assemble the hardware in a single STM32, since some testing has been done separately. We are also still waiting for the power bank that we ordered to arrive so that we can integrate the power management system. 
+
+We foresee that putting everything together will take around eight hours, and we will work together as a team to achieve this goal.
 
 ## MVP Demo
 
