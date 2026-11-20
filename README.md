@@ -308,6 +308,12 @@ Figure 3: STM32 and ESP32 UART setup and Blynk implementation
 
 | ID | Requirement | Status | How verified |
 |---|---|---|---|
+| HRS-04 | The robot shall use two independently controlled TT DC motors driven by a TB6612FNG, powered from a separate motor supply rail sharing a common ground with the logic rail. | Completed | Demonstrating forward, reverse and differential turning |
+| HRS-05 | The ESP32 Feather shall provide wireless communication over Wi-Fi and exchange data with the STM32 over UART while the STM32 executes the primary robot control logic. | Completed | Test code developed and output was seen through lit LEDs |
+| HRS-06 | The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off. | Completed |  |
+| SRS-05 | The software shall receive smartphone driving commands over Wi-Fi (ESP32 → UART → STM32) and stop if no valid command is received. | Completed | Sending commands from the Blynk app and checking the UART communication.  |
+|  |  |  |  |
+|  |  |  |  |
 
 ### Current state of project
 
@@ -317,7 +323,7 @@ The final product will be able to move both autonomously and manually. It will h
 
 ### Next week's plan
 
-
+For the remaining days before the MVP demo, we will need to compile the main code for Nexi's autonomous and manual controls, as well as assemble the hardware in a single STM32, since some testing has been done separately. We are also still waiting for the power bank that we ordered to arrive so that we can integrate the power management system. We foresee that putting everything together will take around eight hours.
 
 ## MVP Demo
 
