@@ -323,7 +323,9 @@ The final product will be able to move both autonomously and manually. It will h
 
 ### Next week's plan
 
-For the remaining days before the MVP demo, we will need to compile the main code for Nexi's autonomous and manual controls, as well as assemble the hardware in a single STM32, since some testing has been done separately. We are also still waiting for the power bank that we ordered to arrive so that we can integrate the power management system. We foresee that putting everything together will take around eight hours.
+For the remaining days before the MVP demo, we will need to compile the main code for Nexi's autonomous and manual controls, as well as assemble the hardware in a single STM32, since some testing has been done separately. We are also still waiting for the power bank that we ordered to arrive so that we can integrate the power management system. 
+
+We foresee that putting everything together will take around eight hours, and we will work together as a team to achieve this goal.
 
 ## MVP Demo
 
