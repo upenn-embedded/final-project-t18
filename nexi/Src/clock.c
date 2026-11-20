@@ -67,9 +67,15 @@ void systick_init(void)
     NVIC_SetPriority(SysTick_IRQn, 0);
 }
 
+__WEAK void systick_app_tick(uint32_t now)
+{
+    (void)now;
+}
+
 void SysTick_Handler(void)
 {
     s_ms++;
+    systick_app_tick(s_ms);
 }
 
 uint32_t millis(void)

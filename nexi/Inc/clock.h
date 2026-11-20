@@ -21,6 +21,8 @@ void clock_init(void);
 
 /* SysTick 1 kHz time base */
 void systick_init(void);
+/* Application hook called in the SysTick interrupt. Keep it non-blocking. */
+void systick_app_tick(uint32_t now);
 uint32_t millis(void);
 uint32_t micros(void);
 void delay_ms(uint32_t ms);

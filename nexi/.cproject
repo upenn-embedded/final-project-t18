@@ -155,6 +155,7 @@
 					</sourceEntries>
 				</configuration>
 			</storageModule>
+			<storageModule moduleId="org.eclipse.cdt.core.externalSettings"/>
 		</cconfiguration>
 	</storageModule>
 	<storageModule moduleId="org.eclipse.cdt.core.pathentry"/>
@@ -171,5 +172,13 @@
 		<scannerConfigBuildInfo instanceId="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.release.2108674956;com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.release.2108674956.;com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.1442558343;com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1698490644">
 			<autodiscovery enabled="false" problemReportingEnabled="true" selectedProfileId=""/>
 		</scannerConfigBuildInfo>
+	</storageModule>
+	<storageModule moduleId="refreshScope" versionNumber="2">
+		<configuration configurationName="Debug">
+			<resource resourceType="PROJECT" workspacePath="/nexi"/>
+		</configuration>
+		<configuration configurationName="Release">
+			<resource resourceType="PROJECT" workspacePath="/nexi"/>
+		</configuration>
 	</storageModule>
 </cproject>

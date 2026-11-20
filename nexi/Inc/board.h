@@ -73,10 +73,14 @@
 #define MOTOR_LEFT_REVERSE    0
 #define MOTOR_RIGHT_REVERSE   0
 
+/* ---------------- ESP32 Feather UART (3.3 V, 8N1, AF8) ---------------- */
+#define ESP_UART_BAUD         115200UL
+#define ESP_UART_TX_PIN       6       /* PC6, CN10 pin 4 */
+#define ESP_UART_RX_PIN       7       /* PC7, Arduino D9 */
+
 /* ---------------- Reserved for later sprints ---------------- */
 /* Servo (SG92R): TIM4_CH1 PB6, 50 Hz                                    */
 /* Battery voltage divider: ADC1 IN1 (PA1)                               */
-/* USART6: PC6 = TX, PC7 = RX -> ESP32 Feather                            */
 /* Buzzer: TBD timer channel                                             */
 /* QTR IR edge sensors: ADC1 IN4 (PA4), IN8 (PB0)                        */
 

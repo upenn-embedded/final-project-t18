@@ -2,12 +2,13 @@
  ******************************************************************************
  * @file           : main.c
  * @author         : NEXI team (ESE5190 Team 18, 404 Not Found)
- * @brief          : Main program body: NEXI Sprint #1 application
+ * @brief          : Main program body: NEXI application
  ******************************************************************************
  * @attention
  *
  *  SRS-01  VL53L0X polled at 20 Hz, distance shown on the LCD at 10 Hz
  *  SRS-02  LCD face changes within 200 ms on dark ambient light or >30 deg tilt
+ *  SRS-05 Phone motion via ESP32/USART6, 500 ms command timeout
  *  HRS-01  bare-metal C, CMSIS register definitions only (no HAL)
  *  HRS-02  distance accuracy check: "log on" streams readings for the ruler test
  *  HRS-03  LSM6DSO shares I2C1 with the VL53L0X, tilt angle reported in 0.1 deg
@@ -24,6 +25,7 @@
 #include "adc.h"
 #include "board.h"
 #include "clock.h"
+#include "esp_link.h"
 #include "face.h"
 #include "gpio.h"
 #include "i2c.h"
@@ -42,10 +44,11 @@
 #define LCD_PERIOD_MS       100U  /* 10 Hz                                  */
 #define SENSE_PERIOD_MS     20U   /* light + IMU sampled at 50 Hz           */
 #define TOF_STALE_MS        500U  /* show "--" if no sample for this long   */
-/* Motor-only validation: set 1 ONLY with wheels lifted and motor VM kill switch. */
-/* Restore 0 before any driving or obstacle-avoidance demonstration. */
+/* Set 1 only for lifted-wheel or VM-disconnected bench tests without ToF. */
 #define MOTOR_BENCH_MODE     0
-#define MOTOR_TIMEOUT_MS    3000U /* UART manual commands expire in 3 s  */
+#define MOTOR_TIMEOUT_MS    3000U /* USB manual command timeout             */
+#define WIRELESS_TIMEOUT_MS  500U /* ESP32 command timeout (SRS-05)          */
+#define WIRELESS_DUTY_PCT     40  /* initial phone-driving PWM duty          */
 #define MOTOR_TOF_STALE_MS  150U  /* brake if ToF data is too old       */
 
 #define TILT_ON_DECI        300   /* > 30.0 deg -> tilted                   */
@@ -69,13 +72,17 @@ typedef struct {
     uint8_t zone;             /* 0 far, 1 mid, 2 near */
     face_t face;
     uint32_t event_ms;        /* when the input that changes the face was seen */
-    bool log_tof;
+    bool log_tof, log_rate;
     uint32_t n_tof, n_lcd;    /* per-second counters for the RATE line */
 } app_t;
 
 static app_t s;
-static bool s_motor_running;
-static uint32_t s_motor_command_ms;
+typedef enum { MOTOR_IDLE, MOTOR_MANUAL, MOTOR_WIRELESS } motor_source_t;
+
+static volatile motor_source_t s_motor_source;
+static volatile uint32_t s_motor_command_ms;
+static volatile motor_source_t s_timeout_source;
+static volatile uint32_t s_timeout_ms;
 
 /* ------------------------------------------------------------ motor safety */
 static const char *motor_block_reason(uint32_t now, bool starting)
@@ -95,20 +102,106 @@ static const char *motor_block_reason(uint32_t now, bool starting)
 #endif
 }
 
+/* The ISR can brake while I2C, LCD or console work occupies the main loop. */
+void systick_app_tick(uint32_t now)
+{
+    motor_source_t source = s_motor_source;
+    uint32_t limit = source == MOTOR_WIRELESS ? WIRELESS_TIMEOUT_MS : MOTOR_TIMEOUT_MS;
+    if (source != MOTOR_IDLE && now - s_motor_command_ms >= limit) {
+        motor_brake();
+        s_motor_source = MOTOR_IDLE;
+        s_timeout_ms = now;
+        s_timeout_source = source;
+    }
+}
+
+static motor_source_t stop_motor(void)
+{
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    motor_source_t previous = s_motor_source;
+    motor_brake();
+    s_motor_source = MOTOR_IDLE;
+    __set_PRIMASK(primask);
+    return previous;
+}
+
+static const char *drive_motor(int16_t left, int16_t right, motor_source_t source, uint32_t received_ms)
+{
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    uint32_t now = millis();
+    const char *reason = source == MOTOR_WIRELESS && now - received_ms >= WIRELESS_TIMEOUT_MS
+                       ? "stale command"
+                       : motor_block_reason(now, source == MOTOR_MANUAL || s_motor_source == MOTOR_IDLE);
+    if (reason == NULL) {
+        if (s_motor_source == MOTOR_IDLE || left != motor_left_command() || right != motor_right_command()) {
+            motor_drive(left, right);
+        }
+        s_motor_command_ms = received_ms;
+        s_motor_source = source;
+    } else {
+        motor_brake();
+        s_motor_source = MOTOR_IDLE;
+    }
+    __set_PRIMASK(primask);
+    return reason;
+}
+
 static void motor_safety_tick(uint32_t now)
 {
-    if (!s_motor_running) return;
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    motor_source_t timeout = s_timeout_source;
+    uint32_t timeout_ms = s_timeout_ms;
+    s_timeout_source = MOTOR_IDLE;
+    __set_PRIMASK(primask);
 
-    const char *reason = motor_block_reason(now, false);
-    if (reason != NULL) {
-        motor_brake();
-        s_motor_running = false;
-        printf("MOTOR,STOP,safety=%s,t=%lu\n", reason, (unsigned long)now);
-    } else if ((now - s_motor_command_ms) >= MOTOR_TIMEOUT_MS) {
-        motor_brake();
-        s_motor_running = false;
-        printf("MOTOR,STOP,manual-command-timeout,t=%lu\n", (unsigned long)now);
+    if (timeout != MOTOR_IDLE) {
+        if (timeout == MOTOR_WIRELESS) esp_link_reply('T');
+        printf("MOTOR,STOP,%s-command-timeout,t=%lu\n",
+               timeout == MOTOR_WIRELESS ? "wireless" : "manual", (unsigned long)timeout_ms);
     }
+
+    if (s_motor_source != MOTOR_IDLE) {
+        const char *reason = motor_block_reason(now, false);
+        if (reason != NULL && stop_motor() != MOTOR_IDLE) {
+            printf("MOTOR,STOP,safety=%s,t=%lu\n", reason, (unsigned long)now);
+        }
+    }
+}
+
+static void wireless_poll(void)
+{
+    static const struct {
+        const char *name;
+        int16_t left, right;
+    } motion[] = {
+        [ESP_STOP]    = { "STOP",    0, 0 },
+        [ESP_FORWARD] = { "FORWARD", WIRELESS_DUTY_PCT, WIRELESS_DUTY_PCT },
+        [ESP_REVERSE] = { "REVERSE", -WIRELESS_DUTY_PCT, -WIRELESS_DUTY_PCT },
+        [ESP_LEFT]    = { "LEFT",    -WIRELESS_DUTY_PCT, WIRELESS_DUTY_PCT },
+        [ESP_RIGHT]   = { "RIGHT",   WIRELESS_DUTY_PCT, -WIRELESS_DUTY_PCT },
+    };
+    esp_message_t message;
+    if (!esp_link_take(&message)) return;
+
+    esp_command_t command = message.command;
+    if (command == ESP_STOP) {
+        stop_motor();
+        esp_link_reply('S');
+    } else {
+        const char *reason = drive_motor(motion[command].left, motion[command].right,
+                                         MOTOR_WIRELESS, message.received_ms);
+        if (reason != NULL) {
+            esp_link_reply('B');
+            printf("WIRELESS,BLOCKED,%s,%s,rx=%lu\n",
+                   motion[command].name, reason, (unsigned long)message.received_ms);
+            return;
+        }
+        esp_link_reply('A');
+    }
+    printf("WIRELESS,RX,%s,rx=%lu\n", motion[command].name, (unsigned long)message.received_ms);
 }
 
 static bool parse_motor_percent(const char *text, int16_t *out)
@@ -123,12 +216,11 @@ static bool parse_motor_percent(const char *text, int16_t *out)
 static void cmd_motor(int argc, char *argv[])
 {
     if (argc == 2 && !strcmp(argv[1], "stop")) {
-        motor_brake();
-        s_motor_running = false;
+        stop_motor();
         puts("MOTOR,STOP,manual");
     } else if (argc == 2 && !strcmp(argv[1], "stat")) {
         printf("MOTOR,STAT,left=%d,right=%d,active=%u,bench=%u,ToF=%u mm,valid=%u,t=%lu\n",
-               motor_left_command(), motor_right_command(), (unsigned)s_motor_running,
+               motor_left_command(), motor_right_command(), (unsigned)(s_motor_source != MOTOR_IDLE),
                (unsigned)MOTOR_BENCH_MODE, s.tof.range_mm, (unsigned)s.tof.valid,
                (unsigned long)millis());
     } else if (argc == 3) {
@@ -138,22 +230,16 @@ static void cmd_motor(int argc, char *argv[])
             return;
         }
         if (left == 0 && right == 0) {
-            motor_brake();
-            s_motor_running = false;
+            stop_motor();
             puts("MOTOR,STOP,zero-speed");
             return;
         }
         uint32_t now = millis();
-        const char *reason = motor_block_reason(now, true);
+        const char *reason = drive_motor(left, right, MOTOR_MANUAL, now);
         if (reason != NULL) {
-            motor_brake();
-            s_motor_running = false;
             printf("MOTOR,BLOCKED,%s\n", reason);
             return;
         }
-        motor_drive(left, right);
-        s_motor_running = true;
-        s_motor_command_ms = now;
         printf("MOTOR,DRIVE,L=%d,R=%d,timeout=%lu ms\n", left, right,
                (unsigned long)MOTOR_TIMEOUT_MS);
     } else {
@@ -168,6 +254,7 @@ static void cmd_help(void)
          "  help            this text\n"
          "  stat            print sensor state\n"
          "  log on|off      stream every ToF sample (TOF,<ms>,<mm>,<status>)\n"
+         "  rate on|off     print periodic RATE lines\n"
          "  scan            I2C bus scan\n"
          "  face <0-4>      force a face for a test (normal/happy/surprised/sleepy/dizzy)\n"
          "  motor L R       signed PWM percent (-100..100), expires after 3 s\n"
@@ -213,6 +300,9 @@ static void handle_line(char *line)
     } else if (!strcmp(argv[0], "log") && argc == 2) {
         s.log_tof = !strcmp(argv[1], "on");
         printf("ToF logging %s\n", s.log_tof ? "on" : "off");
+    } else if (!strcmp(argv[0], "rate") && argc == 2) {
+        s.log_rate = !strcmp(argv[1], "on");
+        printf("RATE logging %s\n", s.log_rate ? "on" : "off");
     } else if (!strcmp(argv[0], "motor")) {
         cmd_motor(argc, argv);
     } else if (!strcmp(argv[0], "face") && argc == 2) {
@@ -343,7 +433,7 @@ int main(void)
     gpio_output(TP_LCD_PORT, TP_LCD_PIN);
     motor_init(); /* TIM3 + TB6612; safe short-brake at startup */
 
-    printf("\n\nNEXI sprint 1 firmware, SYSCLK %lu MHz\n", (unsigned long)(SystemCoreClock / 1000000U));
+    printf("\n\nNEXI firmware, SYSCLK %lu MHz\n", (unsigned long)(SystemCoreClock / 1000000U));
 
     printf("Motor: TIM3 20 kHz PWM PA6/PA7, bench mode=%u (wheels raised if 1)\n",
            (unsigned)MOTOR_BENCH_MODE);
@@ -374,6 +464,10 @@ int main(void)
     status_draw_distance(0, false);
     cmd_help();
 
+    esp_link_init();
+    printf("Wireless UART: USART6 PC6/PC7, %lu baud, %lu ms timeout\n",
+           (unsigned long)ESP_UART_BAUD, (unsigned long)WIRELESS_TIMEOUT_MS);
+
     uint32_t t_sense = 0, t_lcd = 0, t_led = 0, t_rate = millis();
 
     for (;;) {
@@ -402,6 +496,8 @@ int main(void)
             motor_safety_tick(millis());
         }
 
+        wireless_poll();
+
         /* ---- face: redraw only when the chosen expression changes ---- */
         face_t f = choose_face();
         if (f != s.face) {
@@ -423,7 +519,7 @@ int main(void)
 
         /* ---- once per second: measured update rates (SRS-01 evidence) ---- */
         if (now - t_rate >= 1000U) {
-            if (!s.log_tof) {
+            if (s.log_rate && !s.log_tof) {
                 printf("RATE,%lu,tof=%lu Hz,lcd=%lu Hz,dist=%u mm,light=%u,tilt=%d.%d\n", (unsigned long)now,
                        (unsigned long)s.n_tof, (unsigned long)s.n_lcd, s.tof.range_mm, s.light, s.tilt_deci / 10,
                        abs(s.tilt_deci % 10));

@@ -1,0 +1,12 @@
+eclipse.preferences.version=1
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TEMP/delimiter=;
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TEMP/operation=replace
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TEMP/value=E\:\\STM32Temp
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TMP/delimiter=;
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TMP/operation=replace
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TMP/value=E\:\\STM32Temp
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TMPDIR/delimiter=;
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TMPDIR/operation=append
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/TMPDIR/value=E\:\\STM32Temp
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/append=true
+environment/project/com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.198171529/appendContributed=true

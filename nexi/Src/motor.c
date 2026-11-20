@@ -102,9 +102,13 @@ void motor_drive(int16_t left_percent, int16_t right_percent)
     left_percent = clamp_percent(left_percent);
     right_percent = clamp_percent(right_percent);
 
-    /* Output compare values go to zero before changing direction. */
-    TIM3->CCR1 = 0;
-    TIM3->CCR2 = 0;
+    /* On reversal, apply the zero duty to the active compare registers
+     * before switching direction. CCR writes alone only update preloads. */
+    if ((int32_t)s_left_cmd * left_percent < 0 || (int32_t)s_right_cmd * right_percent < 0) {
+        TIM3->CCR1 = 0;
+        TIM3->CCR2 = 0;
+        TIM3->EGR = TIM_EGR_UG;
+    }
 
     int16_t a = MOTOR_LEFT_REVERSE ? -left_percent : left_percent;
     int16_t b = MOTOR_RIGHT_REVERSE ? -right_percent : right_percent;
