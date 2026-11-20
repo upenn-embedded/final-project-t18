@@ -294,6 +294,11 @@ Our priority for the next sprint is to integrate the existing sensing system wit
 
 ### Last week's progress
 
+Over the past week, we focused on developing motor control and ESP32 and STM32 UART communication, as well as implementing two IR sensors to distinguish between a table surface and a drop-off. 
+
+We implemented pulse width modulation (PWM) to control the two motors that will move the wheels of our robot, Nexi. We tested their functionality by giving commands to the STM32 through the terminal. This way, we tested forward, backward, right, and left turns, as well as speed. Additionally, separate library codes (source and header files) were developed to establish UART communication between the STM32 and ESP32. We also developed the code to configure the UART for the ESP32, as well as the setup and link for the Blynk app that will control NEXI manually. We tested this functionality with a test code in the STM32 that lit LEDs based on commands sent by the ESP32 according to the Blynk input. Additionally, two downward-facing QTR-HD-01A IR sensors were implemented to distinguish between a table surface and a drop-off by detecting light readings. The ADC was used for this implementation.
+
+
 ### Current state of project
 
 ### Next week's plan
