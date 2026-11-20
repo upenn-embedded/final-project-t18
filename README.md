@@ -304,12 +304,19 @@ We implemented pulse width modulation (PWM) to control the two motors that will 
 
 Figure 3: STM32 and ESP32 UART setup and Blynk implementation
 
+### Sprint #2 — SRS/HRS Verification
+
+| ID | Requirement | Status | How verified |
+|---|---|---|---|
 
 ### Current state of project
 
 
+We have developed the majority of the critical aspects of the project. The Nexi prototype has an LCD screen, wheels, and sensors (ToF, IR, etc.). The communication protocol for receiving commands has also been established. Now, it just needs to be assembled, and all of these need to be put together.
 
 ### Next week's plan
+
+
 
 ## MVP Demo
 
