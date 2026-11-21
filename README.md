@@ -331,8 +331,7 @@ The video demonstrates how the direction of the motors can be controlled wireles
 | HRS-06 | The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off. | Completed | Moved the sensors from the table surface to the edge; the serial terminal showed the ADC readings change and reported the edge detection (Figure 6). |
 | SRS-03 | The software shall generate two independent 20 kHz PWM channels plus direction/standby signals for the TB6612FNG, and stop both motors when an obstacle is detected closer than 15 cm. | Completed | Sent different duty cycles to each motor from the terminal; the wheel speed difference and the left/right turns were clearly visible (Figure 5). |
 | SRS-05 | The software shall receive smartphone driving commands over Wi-Fi (ESP32 → UART → STM32) and stop if no valid command is received. | Completed | Sending commands from the Blynk app and checking the UART communication.  |
-|  |  |  |  |
-|  |  |  |  |
+
 
 ### Current state of project
 
