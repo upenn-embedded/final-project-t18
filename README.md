@@ -328,7 +328,8 @@ The video demonstrates how the direction of the motors can be controlled wireles
 |---|---|---|---|
 | HRS-04 | The robot shall use two independently controlled TT DC motors driven by a TB6612FNG, powered from a separate motor supply rail sharing a common ground with the logic rail. | Completed | Demonstrating forward, reverse and differential turning |
 | HRS-05 | The ESP32 Feather shall provide wireless communication over Wi-Fi and exchange data with the STM32 over UART while the STM32 executes the primary robot control logic. | Completed | Test code developed and output was seen through lit LEDs |
-| HRS-06 | The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off. | Completed |  |
+| HRS-06 | The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off. | Completed | Moved the sensors from the table surface to the edge; the serial terminal showed the ADC readings change and reported the edge detection (Figure 6). |
+| SRS-03 | The software shall generate two independent 20 kHz PWM channels plus direction/standby signals for the TB6612FNG, and stop both motors when an obstacle is detected closer than 15 cm. | Completed | Sent different duty cycles to each motor from the terminal; the wheel speed difference and the left/right turns were clearly visible (Figure 5). |
 | SRS-05 | The software shall receive smartphone driving commands over Wi-Fi (ESP32 → UART → STM32) and stop if no valid command is received. | Completed | Sending commands from the Blynk app and checking the UART communication.  |
 |  |  |  |  |
 |  |  |  |  |
