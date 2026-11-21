@@ -78,10 +78,17 @@
 #define ESP_UART_TX_PIN       6       /* PC6, CN10 pin 4 */
 #define ESP_UART_RX_PIN       7       /* PC7, Arduino D9 */
 
+/* ---------------- QTR-HD-01A downward IR edge sensors (ADC1) ---------------- */
+#define EDGE_LEFT_PORT        GPIOA    /* A2 */
+#define EDGE_LEFT_PIN         4
+#define EDGE_LEFT_CH          4
+#define EDGE_RIGHT_PORT       GPIOB    /* A3 */
+#define EDGE_RIGHT_PIN        0
+#define EDGE_RIGHT_CH         8
+
 /* ---------------- Reserved for later sprints ---------------- */
 /* Servo (SG92R): TIM4_CH1 PB6, 50 Hz                                    */
 /* Battery voltage divider: ADC1 IN1 (PA1)                               */
-/* Buzzer: TBD timer channel                                             */
-/* QTR IR edge sensors: ADC1 IN4 (PA4), IN8 (PB0)                        */
+/* Buzzer: TIM1_CH1 PA8 (D7), not working yet                            */
 
 #endif /* BOARD_H */

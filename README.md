@@ -304,6 +304,18 @@ We implemented pulse width modulation (PWM) to control the two motors that will 
 
 Figure 3: STM32 and ESP32 UART test setup and Blynk implementation 
 
+![Image4](Image4.jpeg)
+
+Figure 4: Integrated breadboard prototype with the STM32, LCD, ESP32 Feather, and IR sensor
+
+![Image5](Image5.jpeg)
+
+Figure 5: Motor control test with the TB6612FNG motor driver, TT motors, and robot chassis
+
+![Image6](Image6.jpeg)
+
+Figure 6: Table-edge detection test with the QTR-HD-01A IR sensors
+
 **Video:**
 
 [Link to video of demonstration](https://drive.google.com/file/d/1aa-ACcj9RK0w1FjGm46lf9bscg3Jp9vo/view?usp=sharing)
@@ -332,6 +344,15 @@ The final product will be able to move both autonomously and manually. It will h
 For the remaining days before the MVP demo, we will need to compile the main code for Nexi's autonomous and manual controls, as well as assemble the hardware in a single STM32, since some testing has been done separately. We are also still waiting for the power bank that we ordered to arrive so that we can integrate the power management system. 
 
 We foresee that putting everything together will take around eight hours, and we will work together as a team to achieve this goal.
+
+**Next Sprint — Task Breakdown and Definition of Done**
+
+| Task | Assigned Team Member | Estimated Time | Definition of Done |
+|---|---|---|---|
+| Firmware integration (manual and autonomous control) | Member 1 (STM32 and motor control) | 2–3 hours | One firmware build runs Blynk driving, motor control, and the obstacle and edge safety stops together on the same STM32. |
+| Sensor integration on the robot | Member 2 (Sensor integration) | 2 hours | The ToF, IMU, and IR edge sensors are mounted on the robot and still report correct readings while the motors run. |
+| Hardware assembly and power management | Member 3 (Wireless, power and mechanical integration) | 2–3 hours | All modules are wired to a single STM32 on the chassis, and the robot runs from the power bank without the USB cable. |
+| Testing and documentation | All team members | 1 hour | The robot is tested on a protected table for the MVP demo, and the README is updated with results. |
 
 ## MVP Demo
 

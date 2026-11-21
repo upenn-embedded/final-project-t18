@@ -12,6 +12,7 @@
  *  HRS-01  bare-metal C, CMSIS register definitions only (no HAL)
  *  HRS-02  distance accuracy check: "log on" streams readings for the ruler test
  *  HRS-03  LSM6DSO shares I2C1 with the VL53L0X, tilt angle reported in 0.1 deg
+ *  HRS-06  two QTR-HD-01A IR sensors detect the table edge; motors brake
  *
  * Scope test points: PC8 toggles on every ToF sample, PC9 on every LCD
  * distance update. Serial console on the ST-Link VCP, 115200 8N1; type
@@ -25,6 +26,7 @@
 #include "adc.h"
 #include "board.h"
 #include "clock.h"
+#include "edge.h"
 #include "esp_link.h"
 #include "face.h"
 #include "gpio.h"
@@ -43,6 +45,7 @@
 #define TOF_PERIOD_MS       50U   /* 20 Hz                                  */
 #define LCD_PERIOD_MS       100U  /* 10 Hz                                  */
 #define SENSE_PERIOD_MS     20U   /* light + IMU sampled at 50 Hz           */
+#define EDGE_PERIOD_MS      5U    /* IR edge sensors at 200 Hz              */
 #define TOF_STALE_MS        500U  /* show "--" if no sample for this long   */
 /* Set 1 only for lifted-wheel or VM-disconnected bench tests without ToF. */
 #define MOTOR_BENCH_MODE     0
@@ -85,16 +88,24 @@ static volatile motor_source_t s_timeout_source;
 static volatile uint32_t s_timeout_ms;
 
 /* ------------------------------------------------------------ motor safety */
-static const char *motor_block_reason(uint32_t now, bool starting)
+static const char *motor_block_reason(uint32_t now, bool starting, int16_t left, int16_t right)
 {
 #if MOTOR_BENCH_MODE
     (void)now;
     (void)starting;
+    (void)left;
+    (void)right;
     return NULL; /* ONLY for raised-wheel bench verification. */
 #else
+    bool forward = (left + right) > 0;
+    bool reverse = (left < 0) && (right < 0);
+    if (s.tilted) return "tilted";
+    /* The edge sensors sit at the front: only straight reverse moves away from the edge. */
+    if (edge_any(edge_state()) && !reverse) return "table edge";
+    /* The ToF only looks ahead, so backing up or spinning in place is allowed. */
+    if (!forward) return NULL;
     if (!s.tof_ok || !s.tof.valid) return "ToF invalid";
     if ((now - s.tof_ms) > MOTOR_TOF_STALE_MS) return "ToF stale";
-    if (s.tilted) return "tilted";
     /* Starting requires 18 cm clearance; while moving stop below 15 cm. */
     uint16_t limit = starting ? NEAR_OFF_MM : NEAR_ON_MM;
     if (s.tof.range_mm < limit) return "obstacle too close";
@@ -133,7 +144,8 @@ static const char *drive_motor(int16_t left, int16_t right, motor_source_t sourc
     uint32_t now = millis();
     const char *reason = source == MOTOR_WIRELESS && now - received_ms >= WIRELESS_TIMEOUT_MS
                        ? "stale command"
-                       : motor_block_reason(now, source == MOTOR_MANUAL || s_motor_source == MOTOR_IDLE);
+                       : motor_block_reason(now, source == MOTOR_MANUAL || s_motor_source == MOTOR_IDLE,
+                                            left, right);
     if (reason == NULL) {
         if (s_motor_source == MOTOR_IDLE || left != motor_left_command() || right != motor_right_command()) {
             motor_drive(left, right);
@@ -164,7 +176,7 @@ static void motor_safety_tick(uint32_t now)
     }
 
     if (s_motor_source != MOTOR_IDLE) {
-        const char *reason = motor_block_reason(now, false);
+        const char *reason = motor_block_reason(now, false, motor_left_command(), motor_right_command());
         if (reason != NULL && stop_motor() != MOTOR_IDLE) {
             printf("MOTOR,STOP,safety=%s,t=%lu\n", reason, (unsigned long)now);
         }
@@ -259,7 +271,15 @@ static void cmd_help(void)
          "  face <0-4>      force a face for a test (normal/happy/surprised/sleepy/dizzy)\n"
          "  motor L R       signed PWM percent (-100..100), expires after 3 s\n"
          "  motor stop      short-brake both motors\n"
-         "  motor stat      print motor and ToF status");
+         "  motor stat      print motor and ToF status\n"
+         "  edge            print IR edge sensor ADC values and state");
+}
+
+static void cmd_edge(void)
+{
+    const edge_state_t *e = edge_state();
+    printf("EDGE,t=%lu,left=%u%s,right=%u%s,on>%u,off<%u\n", (unsigned long)millis(), e->left_adc,
+           e->left ? " EDGE" : "", e->right_adc, e->right ? " EDGE" : "", EDGE_ON_ADC, EDGE_OFF_ADC);
 }
 
 static void cmd_scan(void)
@@ -305,6 +325,8 @@ static void handle_line(char *line)
         printf("RATE logging %s\n", s.log_rate ? "on" : "off");
     } else if (!strcmp(argv[0], "motor")) {
         cmd_motor(argc, argv);
+    } else if (!strcmp(argv[0], "edge")) {
+        cmd_edge();
     } else if (!strcmp(argv[0], "face") && argc == 2) {
         int f = atoi(argv[1]);
         if (f >= 0 && f < FACE_COUNT) {
@@ -441,6 +463,7 @@ int main(void)
     i2c_init();
     adc_init();
     adc_enable_pin(LDR_ADC_PORT, LDR_ADC_PIN);
+    edge_init();
     lcd_init();
 
     s.tof_ok = vl53l0x_init();
@@ -468,11 +491,24 @@ int main(void)
     printf("Wireless UART: USART6 PC6/PC7, %lu baud, %lu ms timeout\n",
            (unsigned long)ESP_UART_BAUD, (unsigned long)WIRELESS_TIMEOUT_MS);
 
-    uint32_t t_sense = 0, t_lcd = 0, t_led = 0, t_rate = millis();
+    cmd_edge();
+
+    uint32_t t_sense = 0, t_lcd = 0, t_led = 0, t_edge = 0, t_rate = millis();
 
     for (;;) {
         uint32_t now = millis();
         motor_safety_tick(now);
+
+        /* ---- IR edge sensors at 200 Hz: brake as soon as an edge appears ---- */
+        if (now - t_edge >= EDGE_PERIOD_MS) {
+            t_edge = now;
+            if (edge_update()) {
+                const edge_state_t *e = edge_state();
+                motor_safety_tick(millis());
+                printf("EVT,%lu,edge,left=%u,right=%u,adc=%u/%u\n", (unsigned long)now, e->left, e->right,
+                       e->left_adc, e->right_adc);
+            }
+        }
 
         /* ---- ToF: sensor runs in timed mode, we just collect samples ---- */
         vl53l0x_result_t r;
