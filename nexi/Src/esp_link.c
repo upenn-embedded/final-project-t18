@@ -9,10 +9,34 @@
 #define UART_ERRORS (USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE)
 
 typedef enum { START_1, START_2, COMMAND, CHECK } parser_state_t;
+typedef enum { MOTION, SPEED, MODE, SLOT_COUNT } pending_slot_t;
 
 static parser_state_t s_state;
-static volatile esp_message_t s_message;
-static volatile bool s_pending;
+static volatile esp_message_t s_message[SLOT_COUNT];
+static volatile bool s_pending[SLOT_COUNT];
+
+static void queue_command(esp_command_t command)
+{
+    pending_slot_t slot = MOTION;
+    bool stop_pending = s_pending[MOTION] && s_message[MOTION].command == ESP_STOP;
+
+    if (command == ESP_KEEPALIVE) {
+        /* A refresh may never overwrite an unprocessed direction or STOP. */
+        if (s_pending[MOTION] || s_pending[MODE]) return;
+    } else if (command == ESP_MODE_MANUAL || command == ESP_MODE_AUTO) {
+        /* Require a new direction after the foreground applies the mode. */
+        s_pending[MOTION] = stop_pending;
+        slot = MODE;
+    } else if (command >= ESP_SPEED_LOW) {
+        slot = SPEED;
+    } else if (command != ESP_STOP && (stop_pending || s_pending[MODE])) {
+        return;
+    }
+
+    s_message[slot].command = command;
+    s_message[slot].received_ms = millis();
+    s_pending[slot] = true;
+}
 
 static void receive_byte(uint8_t byte)
 {
@@ -27,7 +51,7 @@ static void receive_byte(uint8_t byte)
         else if (byte != FRAME_START_1) s_state = START_1;
         return;
     case COMMAND:
-        if (byte <= ESP_RIGHT) {
+        if (byte <= ESP_KEEPALIVE) {
             command = byte;
             s_state = CHECK;
             return;
@@ -35,12 +59,7 @@ static void receive_byte(uint8_t byte)
         break;
     case CHECK:
         if ((byte ^ command) == 0xFFU) {
-            /* Keep the latest command, but let a pending STOP run first. */
-            if (!s_pending || s_message.command != ESP_STOP || command == ESP_STOP) {
-                s_message.command = (esp_command_t)command;
-                s_message.received_ms = millis();
-                s_pending = true;
-            }
+            queue_command((esp_command_t)command);
             s_state = START_1;
             return;
         }
@@ -87,11 +106,19 @@ bool esp_link_take(esp_message_t *message)
 {
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
-    bool pending = s_pending;
+    pending_slot_t slot = MOTION;
+    if (!(s_pending[MOTION] && s_message[MOTION].command == ESP_STOP)) {
+        if (s_pending[MODE]) {
+            slot = MODE;
+        } else if (s_pending[SPEED]) {
+            slot = SPEED;
+        }
+    }
+    bool pending = s_pending[slot];
     if (pending) {
-        message->command = s_message.command;
-        message->received_ms = s_message.received_ms;
-        s_pending = false;
+        message->command = s_message[slot].command;
+        message->received_ms = s_message[slot].received_ms;
+        s_pending[slot] = false;
     }
     __set_PRIMASK(primask);
     return pending;

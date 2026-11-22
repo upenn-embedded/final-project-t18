@@ -1,26 +1,34 @@
 /* NEXI smartphone-to-STM32 bridge. Fill in your Blynk and Wi-Fi settings. */
-#define BLYNK_TEMPLATE_ID   "TMPL_REPLACE_ME"
+#define BLYNK_TEMPLATE_ID   "TMPL22DBNhHMR"
 #define BLYNK_TEMPLATE_NAME "NEXI"
-#define BLYNK_AUTH_TOKEN    "REPLACE_ME"
+#define BLYNK_AUTH_TOKEN    "jSkqMOYh0ZBopV9ONoFAGucKgnPcK0ms"
 #define BLYNK_PRINT Serial
 
 #include <WiFi.h>
 #include <BlynkSimpleEsp32_SSL.h>
 
-static const char WIFI_SSID[] = "REPLACE_ME";
-static const char WIFI_PASS[] = "REPLACE_ME";
+static const char WIFI_SSID[] = "HUAWEI Mate90 ProMax";
+static const char WIFI_PASS[] = "11111111";
 static constexpr uint32_t LINK_BAUD = 115200;
 static constexpr uint32_t CLOUD_RETRY_MS = 3000;
+static constexpr uint32_t DRIVE_REFRESH_MS = 100;
 
-enum DriveCommand : uint8_t { STOP = 0, FORWARD, REVERSE, LEFT, RIGHT };
+enum DriveCommand : uint8_t {
+    STOP = 0, FORWARD, REVERSE, LEFT, RIGHT,
+    SPEED_LOW = 0x05, SPEED_HIGH = 0x06,
+    MODE_MANUAL = 0x07, MODE_AUTO = 0x08, KEEPALIVE = 0x09
+};
 static DriveCommand activeButton = STOP;
+static uint32_t lastDriveFrameMs;
 
 static void sendCommand(DriveCommand command)
 {
     /* A5 5A command (command XOR FF). Match nexi/Src/esp_link.c. */
     const uint8_t frame[] = {0xA5, 0x5A, command, static_cast<uint8_t>(command ^ 0xFFU)};
     Serial1.write(frame, sizeof frame);
-    Serial.printf("ESP,TX,cmd=%u\n", static_cast<unsigned>(command));
+    if (command != KEEPALIVE) {
+        Serial.printf("ESP,TX,cmd=%u\n", static_cast<unsigned>(command));
+    }
 }
 
 static void stopMotion()
@@ -34,6 +42,7 @@ static void directionButton(DriveCommand command, int value)
     if (value == 1 && activeButton != command) {
         activeButton = command;
         sendCommand(command);
+        lastDriveFrameMs = millis();
     } else if (value == 0 && activeButton == command) {
         stopMotion();
     }
@@ -44,6 +53,23 @@ BLYNK_WRITE(V1) { directionButton(REVERSE, param.asInt()); }
 BLYNK_WRITE(V2) { directionButton(LEFT, param.asInt()); }
 BLYNK_WRITE(V3) { directionButton(RIGHT, param.asInt()); }
 BLYNK_WRITE(V4) { if (param.asInt() == 1) stopMotion(); }
+
+BLYNK_WRITE(V5)
+{
+    const int value = param.asInt();
+    if (value == 0) sendCommand(SPEED_LOW);
+    else if (value == 1) sendCommand(SPEED_HIGH);
+}
+
+BLYNK_WRITE(V6)
+{
+    const int value = param.asInt();
+    if (value != 0 && value != 1) return;
+
+    /* A held key cannot carry over into a new mode. */
+    activeButton = STOP;
+    sendCommand(value == 0 ? MODE_MANUAL : MODE_AUTO);
+}
 
 BLYNK_CONNECTED()
 {
@@ -89,5 +115,18 @@ void loop()
     while (Serial1.available()) {
         const int reply = Serial1.read();
         Serial.printf("ESP,STM32,status=%c\n", reply);
+        if ((reply == 'B' || reply == 'T') && activeButton != STOP) {
+            stopMotion();
+        }
+        if (reply == 'U' && online) {
+            /* The STM32 rejected Auto and is still in Manual. */
+            Blynk.virtualWrite(V6, 0);
+        }
+    }
+
+    const uint32_t now = millis();
+    if (online && activeButton != STOP && now - lastDriveFrameMs >= DRIVE_REFRESH_MS) {
+        sendCommand(KEEPALIVE);
+        lastDriveFrameMs = now;
     }
 }
