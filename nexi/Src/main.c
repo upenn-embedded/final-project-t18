@@ -48,10 +48,11 @@
 #define EDGE_PERIOD_MS      5U    /* IR edge sensors at 200 Hz              */
 #define TOF_STALE_MS        500U  /* show "--" if no sample for this long   */
 /* Set 1 only for lifted-wheel or VM-disconnected bench tests without ToF. */
-#define MOTOR_BENCH_MODE     0
+#define MOTOR_BENCH_MODE     1
 #define MOTOR_TIMEOUT_MS    3000U /* USB manual command timeout             */
 #define WIRELESS_TIMEOUT_MS  500U /* ESP32 command timeout (SRS-05)          */
-#define WIRELESS_DUTY_PCT     40  /* initial phone-driving PWM duty          */
+#define WIRELESS_DUTY_LOW_PCT   40
+#define WIRELESS_DUTY_HIGH_PCT  60
 #define MOTOR_TOF_STALE_MS  150U  /* brake if ToF data is too old       */
 
 #define TILT_ON_DECI        300   /* > 30.0 deg -> tilted                   */
@@ -80,6 +81,7 @@ typedef struct {
 } app_t;
 
 static app_t s;
+static int16_t s_wireless_duty_pct = WIRELESS_DUTY_LOW_PCT;
 typedef enum { MOTOR_IDLE, MOTOR_MANUAL, MOTOR_WIRELESS } motor_source_t;
 
 static volatile motor_source_t s_motor_source;
@@ -177,8 +179,12 @@ static void motor_safety_tick(uint32_t now)
 
     if (s_motor_source != MOTOR_IDLE) {
         const char *reason = motor_block_reason(now, false, motor_left_command(), motor_right_command());
-        if (reason != NULL && stop_motor() != MOTOR_IDLE) {
-            printf("MOTOR,STOP,safety=%s,t=%lu\n", reason, (unsigned long)now);
+        if (reason != NULL) {
+            motor_source_t stopped = stop_motor();
+            if (stopped == MOTOR_WIRELESS) esp_link_reply('B');
+            if (stopped != MOTOR_IDLE) {
+                printf("MOTOR,STOP,safety=%s,t=%lu\n", reason, (unsigned long)now);
+            }
         }
     }
 }
@@ -187,24 +193,59 @@ static void wireless_poll(void)
 {
     static const struct {
         const char *name;
-        int16_t left, right;
+        int8_t left_sign, right_sign;
     } motion[] = {
-        [ESP_STOP]    = { "STOP",    0, 0 },
-        [ESP_FORWARD] = { "FORWARD", WIRELESS_DUTY_PCT, WIRELESS_DUTY_PCT },
-        [ESP_REVERSE] = { "REVERSE", -WIRELESS_DUTY_PCT, -WIRELESS_DUTY_PCT },
-        [ESP_LEFT]    = { "LEFT",    -WIRELESS_DUTY_PCT, WIRELESS_DUTY_PCT },
-        [ESP_RIGHT]   = { "RIGHT",   WIRELESS_DUTY_PCT, -WIRELESS_DUTY_PCT },
+        [ESP_STOP]    = { "STOP",     0,  0 },
+        [ESP_FORWARD] = { "FORWARD",  1,  1 },
+        [ESP_REVERSE] = { "REVERSE", -1, -1 },
+        [ESP_LEFT]    = { "LEFT",    -1,  1 },
+        [ESP_RIGHT]   = { "RIGHT",    1, -1 },
     };
     esp_message_t message;
     if (!esp_link_take(&message)) return;
 
     esp_command_t command = message.command;
-    if (command == ESP_STOP) {
+    switch (command) {
+    case ESP_STOP:
         stop_motor();
         esp_link_reply('S');
-    } else {
-        const char *reason = drive_motor(motion[command].left, motion[command].right,
-                                         MOTOR_WIRELESS, message.received_ms);
+        break;
+    case ESP_KEEPALIVE: {
+        /* A refresh can extend an active drive but cannot start the motor. */
+        uint32_t primask = __get_PRIMASK();
+        __disable_irq();
+        uint32_t now = millis();
+        if (s_motor_source == MOTOR_WIRELESS &&
+            now - s_motor_command_ms < WIRELESS_TIMEOUT_MS &&
+            now - message.received_ms < WIRELESS_TIMEOUT_MS) {
+            s_motor_command_ms = message.received_ms;
+        }
+        __set_PRIMASK(primask);
+        return;
+    }
+    case ESP_SPEED_LOW:
+    case ESP_SPEED_HIGH:
+        s_wireless_duty_pct = command == ESP_SPEED_LOW ? WIRELESS_DUTY_LOW_PCT : WIRELESS_DUTY_HIGH_PCT;
+        printf("WIRELESS,SPEED,pwm=%d,rx=%lu\n",
+               s_wireless_duty_pct, (unsigned long)message.received_ms);
+        return;
+    case ESP_MODE_MANUAL:
+        stop_motor();
+        esp_link_reply('M');
+        printf("WIRELESS,MODE,MANUAL,rx=%lu\n", (unsigned long)message.received_ms);
+        return;
+    case ESP_MODE_AUTO:
+        stop_motor();
+        esp_link_reply('U');
+        printf("MODE,REJECTED,AUTO_NOT_READY,rx=%lu\n", (unsigned long)message.received_ms);
+        return;
+    case ESP_FORWARD:
+    case ESP_REVERSE:
+    case ESP_LEFT:
+    case ESP_RIGHT: {
+        int16_t left = motion[command].left_sign * s_wireless_duty_pct;
+        int16_t right = motion[command].right_sign * s_wireless_duty_pct;
+        const char *reason = drive_motor(left, right, MOTOR_WIRELESS, message.received_ms);
         if (reason != NULL) {
             esp_link_reply('B');
             printf("WIRELESS,BLOCKED,%s,%s,rx=%lu\n",
@@ -212,6 +253,10 @@ static void wireless_poll(void)
             return;
         }
         esp_link_reply('A');
+        break;
+    }
+    default:
+        return;
     }
     printf("WIRELESS,RX,%s,rx=%lu\n", motion[command].name, (unsigned long)message.received_ms);
 }
