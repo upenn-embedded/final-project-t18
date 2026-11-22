@@ -78,11 +78,14 @@ typedef struct {
     uint32_t event_ms;        /* when the input that changes the face was seen */
     bool log_tof, log_rate;
     uint32_t n_tof, n_lcd;    /* per-second counters for the RATE line */
+    bool auto_mode;           /* true = autonomous exploration mode    */
+    uint32_t auto_step_ms;    /* end timestamp for evasive maneuver    */
+    uint8_t auto_phase;       /* 0 = normal/turn, 1 = edge backup      */
 } app_t;
 
 static app_t s;
 static int16_t s_wireless_duty_pct = WIRELESS_DUTY_LOW_PCT;
-typedef enum { MOTOR_IDLE, MOTOR_MANUAL, MOTOR_WIRELESS } motor_source_t;
+typedef enum { MOTOR_IDLE, MOTOR_MANUAL, MOTOR_WIRELESS, MOTOR_AUTO } motor_source_t;
 
 static volatile motor_source_t s_motor_source;
 static volatile uint32_t s_motor_command_ms;
@@ -119,6 +122,7 @@ static const char *motor_block_reason(uint32_t now, bool starting, int16_t left,
 void systick_app_tick(uint32_t now)
 {
     motor_source_t source = s_motor_source;
+    if (source == MOTOR_IDLE || source == MOTOR_AUTO) return; //when in auto mode the 500ms timeout won't affect
     uint32_t limit = source == MOTOR_WIRELESS ? WIRELESS_TIMEOUT_MS : MOTOR_TIMEOUT_MS;
     if (source != MOTOR_IDLE && now - s_motor_command_ms >= limit) {
         motor_brake();
@@ -207,6 +211,7 @@ static void wireless_poll(void)
     esp_command_t command = message.command;
     switch (command) {
     case ESP_STOP:
+    	s.auto_mode = false; //to not interfere automode
         stop_motor();
         esp_link_reply('S');
         break;
@@ -229,20 +234,30 @@ static void wireless_poll(void)
         printf("WIRELESS,SPEED,pwm=%d,rx=%lu\n",
                s_wireless_duty_pct, (unsigned long)message.received_ms);
         return;
-    case ESP_MODE_MANUAL:
+    case ESP_MODE_MANUAL: //Manual mode
+        s.auto_mode = false;
         stop_motor();
         esp_link_reply('M');
         printf("WIRELESS,MODE,MANUAL,rx=%lu\n", (unsigned long)message.received_ms);
         return;
-    case ESP_MODE_AUTO:
+    case ESP_MODE_AUTO: //Auto mode
+        s.auto_mode = true;
+        s.auto_step_ms = 0;
+        s.auto_phase = 0;
         stop_motor();
-        esp_link_reply('U');
-        printf("MODE,REJECTED,AUTO_NOT_READY,rx=%lu\n", (unsigned long)message.received_ms);
+        esp_link_reply('A');
+        printf("WIRELESS,MODE,AUTO,rx=%lu\n", (unsigned long)message.received_ms);
         return;
+
     case ESP_FORWARD:
     case ESP_REVERSE:
     case ESP_LEFT:
     case ESP_RIGHT: {
+    	if (s.auto_mode) {
+    	            s.auto_mode = false;
+    	            stop_motor();
+    	            esp_link_reply('U'); /* Returns Blynk V6 switch to Manual */
+    	        }
         int16_t left = motion[command].left_sign * s_wireless_duty_pct;
         int16_t right = motion[command].right_sign * s_wireless_duty_pct;
         const char *reason = drive_motor(left, right, MOTOR_WIRELESS, message.received_ms);
@@ -259,6 +274,51 @@ static void wireless_poll(void)
         return;
     }
     printf("WIRELESS,RX,%s,rx=%lu\n", motion[command].name, (unsigned long)message.received_ms);
+}
+
+//AUTO MODE
+static void auto_drive_tick(uint32_t now)
+{
+    if (!s.auto_mode) return;
+
+    if (s.tilted) {
+        stop_motor();
+        return;
+    }
+
+    int16_t duty = s_wireless_duty_pct;
+
+    /* 1. Table edge detected: back up for 400 ms, then turn away */
+    if (edge_any(edge_state())) {
+        drive_motor(-duty, -duty, MOTOR_AUTO, now);
+        s.auto_phase = 1;
+        s.auto_step_ms = now + 400U;
+        return;
+    }
+
+    /* 2. Finish ongoing evasive maneuver (reverse or turn) */
+    if (now < s.auto_step_ms) {
+        return;
+    }
+
+    /* If we just finished backing away from an edge, spin for 500 ms */
+    if (s.auto_phase == 1) {
+        s.auto_phase = 0;
+        drive_motor(duty, -duty, MOTOR_AUTO, now);
+        s.auto_step_ms = now + 500U;
+        return;
+    }
+
+    /* 3. Front obstacle or invalid ToF: spin right for 500 ms */
+    bool obstacle = (!s.tof_ok || !s.tof.valid || s.tof.range_mm < NEAR_OFF_MM);
+    if (obstacle) {
+        drive_motor(duty, -duty, MOTOR_AUTO, now);
+        s.auto_step_ms = now + 500U;
+        return;
+    }
+
+    /* 4. Path clear: drive forward */
+    drive_motor(duty, duty, MOTOR_AUTO, now);
 }
 
 static bool parse_motor_percent(const char *text, int16_t *out)
@@ -578,6 +638,8 @@ int main(void)
         }
 
         wireless_poll();
+        auto_drive_tick(now);
+
 
         /* ---- face: redraw only when the chosen expression changes ---- */
         face_t f = choose_face();
