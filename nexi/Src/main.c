@@ -48,7 +48,7 @@
 #define EDGE_PERIOD_MS      5U    /* IR edge sensors at 200 Hz              */
 #define TOF_STALE_MS        500U  /* show "--" if no sample for this long   */
 /* Set 1 only for lifted-wheel or VM-disconnected bench tests without ToF. */
-#define MOTOR_BENCH_MODE     1
+#define MOTOR_BENCH_MODE     0
 #define MOTOR_TIMEOUT_MS    3000U /* USB manual command timeout             */
 #define WIRELESS_TIMEOUT_MS  500U /* ESP32 command timeout (SRS-05)          */
 #define WIRELESS_DUTY_LOW_PCT   40
@@ -283,6 +283,14 @@ static void auto_drive_tick(uint32_t now)
 
     if (s.tilted) {
         stop_motor();
+        return;
+    }
+
+    /* Brake immediately below 15 cm, including during evasive maneuvers. */
+    if (s.tof_ok && s.tof.valid && s.tof.range_mm < NEAR_ON_MM) {
+        stop_motor();
+        s.auto_phase = 0;
+        s.auto_step_ms = 0;
         return;
     }
 
