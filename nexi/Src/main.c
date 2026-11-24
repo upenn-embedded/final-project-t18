@@ -67,7 +67,7 @@
 
 /* ------------------------------------------------------------ state */
 typedef struct {
-    bool tof_ok, imu_ok;
+    bool tof_ok, imu_ok, imu_valid;
     vl53l0x_result_t tof;
     uint32_t tof_ms;          /* time of last ToF sample */
     uint16_t light, dark_on, dark_off;
@@ -79,8 +79,6 @@ typedef struct {
     bool log_tof, log_rate;
     uint32_t n_tof, n_lcd;    /* per-second counters for the RATE line */
     bool auto_mode;           /* true = autonomous exploration mode    */
-    uint32_t auto_step_ms;    /* end timestamp for evasive maneuver    */
-    uint8_t auto_phase;       /* 0 = normal/turn, 1 = edge backup      */
 } app_t;
 
 static app_t s;
@@ -102,6 +100,16 @@ static const char *motor_block_reason(uint32_t now, bool starting, int16_t left,
     (void)right;
     return NULL; /* ONLY for raised-wheel bench verification. */
 #else
+    /* Autonomous motion stops for any sensor hazard, in every direction. */
+    if (s.auto_mode) {
+        if (!s.imu_ok || !s.imu_valid) return "IMU invalid";
+        if (s.tilted) return "tilted";
+        if (edge_any(edge_state())) return "table edge";
+        if (!s.tof_ok || !s.tof.valid) return "ToF invalid";
+        if ((now - s.tof_ms) > MOTOR_TOF_STALE_MS) return "ToF stale";
+        if (s.tof.range_mm < NEAR_ON_MM) return "obstacle too close";
+        return NULL;
+    }
     bool forward = (left + right) > 0;
     bool reverse = (left < 0) && (right < 0);
     if (s.tilted) return "tilted";
@@ -242,8 +250,6 @@ static void wireless_poll(void)
         return;
     case ESP_MODE_AUTO: //Auto mode
         s.auto_mode = true;
-        s.auto_step_ms = 0;
-        s.auto_phase = 0;
         stop_motor();
         esp_link_reply('A');
         printf("WIRELESS,MODE,AUTO,rx=%lu\n", (unsigned long)message.received_ms);
@@ -281,51 +287,8 @@ static void auto_drive_tick(uint32_t now)
 {
     if (!s.auto_mode) return;
 
-    if (s.tilted) {
-        stop_motor();
-        return;
-    }
-
-    /* Brake immediately below 15 cm, including during evasive maneuvers. */
-    if (s.tof_ok && s.tof.valid && s.tof.range_mm < NEAR_ON_MM) {
-        stop_motor();
-        s.auto_phase = 0;
-        s.auto_step_ms = 0;
-        return;
-    }
-
+    /* drive_motor applies the shared IR, ToF and IMU stop conditions. */
     int16_t duty = s_wireless_duty_pct;
-
-    /* 1. Table edge detected: back up for 400 ms, then turn away */
-    if (edge_any(edge_state())) {
-        drive_motor(-duty, -duty, MOTOR_AUTO, now);
-        s.auto_phase = 1;
-        s.auto_step_ms = now + 400U;
-        return;
-    }
-
-    /* 2. Finish ongoing evasive maneuver (reverse or turn) */
-    if (now < s.auto_step_ms) {
-        return;
-    }
-
-    /* If we just finished backing away from an edge, spin for 500 ms */
-    if (s.auto_phase == 1) {
-        s.auto_phase = 0;
-        drive_motor(duty, -duty, MOTOR_AUTO, now);
-        s.auto_step_ms = now + 500U;
-        return;
-    }
-
-    /* 3. Front obstacle or invalid ToF: spin right for 500 ms */
-    bool obstacle = (!s.tof_ok || !s.tof.valid || s.tof.range_mm < NEAR_OFF_MM);
-    if (obstacle) {
-        drive_motor(duty, -duty, MOTOR_AUTO, now);
-        s.auto_step_ms = now + 500U;
-        return;
-    }
-
-    /* 4. Path clear: drive forward */
     drive_motor(duty, duty, MOTOR_AUTO, now);
 }
 
@@ -522,7 +485,8 @@ static void sense(void)
 
     /* Tilt */
     IMU_Data_t imu;
-    if (s.imu_ok && IMU_getAll(&imu) == 0) {
+    s.imu_valid = s.imu_ok && IMU_getAll(&imu) == 0;
+    if (s.imu_valid) {
         s.tilt_deci = IMU_tiltDeciDeg(&imu);
         bool tilted = s.tilted ? (s.tilt_deci > TILT_OFF_DECI) : (s.tilt_deci > TILT_ON_DECI);
         if (tilted != s.tilted) {
@@ -578,6 +542,7 @@ int main(void)
     adc_enable_pin(LDR_ADC_PORT, LDR_ADC_PIN);
     edge_init();
     lcd_init();
+    LCD_rotate(1); /* Rotate the default landscape orientation by 180 degrees. */
 
     s.tof_ok = vl53l0x_init();
     if (s.tof_ok) {
