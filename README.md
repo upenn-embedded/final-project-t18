@@ -372,15 +372,7 @@ The STM32F411RE handles sensing, LCD updates, differential drive, and motion int
 | STM32 → TB6612FNG → two TT motors | TIM3 on PA6/PA7 for PWM, with direction and standby on GPIO |
 | Logic and motor power | Separate logic and motor rails with a common ground in the design. Power-bank operation on the assembled robot is pending. |
 
-```mermaid
-flowchart TD
-    Phone["Phone · Blynk"] -->|"Wi-Fi via Blynk Cloud"| Feather["ESP32 Feather"]
-    Feather <-->|"USART6"| STM["STM32F411RE"]
-    STM <-->|"I²C1"| Sense["ToF and IMU"]
-    Analog["Light and edge sensors"] -->|"ADC"| STM
-    STM -->|"SPI2"| LCD["ST7735R LCD"]
-    STM -->|"TIM3 and GPIO"| Motor["TB6612FNG and TT motors"]
-```
+![MVP Block Diagram](block_diagram_MVP.png)
 
 ### Firmware and demonstration
 
