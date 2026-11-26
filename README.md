@@ -356,11 +356,11 @@ We foresee that putting everything together will take around eight hours, and we
 | Hardware assembly and power management | Member 3 (Wireless, power and mechanical integration) | 2–3 hours | All modules are wired to a single STM32 on the chassis, and the robot runs from the power bank without the USB cable. |
 | Testing and documentation | All team members | 1 hour | The robot is tested on a protected table for the MVP demo, and the README is updated with results. |
 
-## MVP Demo — November 25, 2026
+## MVP Demo
 
 Team 18 presented the current NEXI prototype to the teaching team for the MVP checkoff on November 25, 2026. This section describes the architecture and firmware in the submitted project, the functional evidence accumulated through the sprints and MVP preparation, the requirements still awaiting quantitative verification, and the work remaining before the final demonstration. It does not treat a configured timing threshold as a measured timing result.
 
-**MVP presentation:** [NEXI MVP Demo slides](mvp_demo/NEXI_MVP_Demo_Team18_Completed.pptx). The supporting hardware photographs and videos are linked in [Sprint Review #1](#sprint-review-1) and [Sprint Review #2](#sprint-review-2).
+**MVP presentation:** [NEXI MVP Demo slides](https://docs.google.com/presentation/d/1z3UZ9gkLTNL1tsoTDvGMLj2Ohu9DHU14EqbH2BkZUmA/edit?slide=id.p1#slide=id.p1). The supporting hardware photographs and videos are linked in [Sprint Review #1](#sprint-review-1) and [Sprint Review #2](#sprint-review-2).
 
 ### 1. System block diagram and hardware implementation
 
