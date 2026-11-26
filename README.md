@@ -458,7 +458,7 @@ During MVP preparation and checkoff, we focused on demonstrating the integrated 
 
 The STM32 debug terminal provides additional evidence through commands such as `scan`, `stat`, `edge`, `motor stat`, `log on`, and `rate on`.
 
-### 4. Software Requirements Specification (SRS) Verification
+### 4. SRS Verification
 
 The following table summarizes the SRS functionality evaluated at the MVP stage. Configured timing values are distinguished from measured results.
 
@@ -468,11 +468,11 @@ The following table summarizes the SRS functionality evaluated at the MVP stage.
 | **SRS-02** | Change LCD expressions within 200 ms after a light or tilt event | Function demonstrated. Tilt and light changes trigger expressions. The firmware prints `EVT` and `FACE` messages, including `latency=... ms`, allowing response latency to be checked in the terminal. |
 | **SRS-03** | Generate independent 20 kHz PWM signals and stop for obstacles closer than 15 cm | Implemented; quantitative verification ongoing. Motor behavior has been demonstrated. PWM frequency can be measured on PA6/PA7, while `TOF` and `MOTOR,STOP` timestamps in the terminal can be used to examine software stopping latency. |
 | **SRS-05** | Receive smartphone commands and stop after 500 ms without valid commands | Wireless control demonstrated. The STM32 implements a 500 ms command timeout. `WIRELESS` and `MOTOR,STOP` terminal logs can be used to check command reception and timeout behavior. |
-| **SRS-06 (edge detection)** | Stop motor movement within 50 ms when a table edge is detected | Edge sensing and safety logic implemented. ADC readings and edge events are displayed in the terminal. `EVT` and motor stop timestamps can be compared to evaluate response latency. |
+| **SRS-06** | Stop motor movement within 50 ms when a table edge is detected | Edge sensing and safety logic implemented. ADC readings and edge events are displayed in the terminal. `EVT` and motor stop timestamps can be compared to evaluate response latency. |
 
 Terminal timestamps provide evidence of firmware response timing. Precise physical stopping time and timing limits still require corresponding measured results.
 
-### 5. Hardware Requirements Specification (HRS) Verification
+### 5. HRS Verification
 
 | ID | Requirement | Verification Method and Current Status |
 |---|---|---|
