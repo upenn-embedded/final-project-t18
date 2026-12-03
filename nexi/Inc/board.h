@@ -72,6 +72,12 @@
 /* If a mirrored motor turns backward for a positive command, change 0 -> 1. */
 #define MOTOR_LEFT_REVERSE    0   /* floor test 2026-12-03: 0/0 is correct */
 #define MOTOR_RIGHT_REVERSE   0
+/* Straight-line balance: PWM gain per wheel, in percent of the command.
+ * The right motor is faster, so it is scaled down rather than pushing the
+ * left past 100 % at high speed. Floor test 2026-12-03: left:right = 50:40
+ * drives straight, so the right wheel runs at 80 %. Applies to every mode. */
+#define MOTOR_LEFT_GAIN_PCT   100
+#define MOTOR_RIGHT_GAIN_PCT  80
 
 /* ---------------- ESP32 Feather UART (3.3 V, 8N1, AF8) ---------------- */
 #define ESP_UART_BAUD         115200UL

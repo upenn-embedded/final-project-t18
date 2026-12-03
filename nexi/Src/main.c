@@ -51,7 +51,7 @@
 #define MOTOR_BENCH_MODE     0
 #define MOTOR_TIMEOUT_MS    3000U /* USB manual command timeout             */
 #define WIRELESS_TIMEOUT_MS  500U /* ESP32 command timeout (SRS-05)          */
-#define WIRELESS_DUTY_LOW_PCT   60
+#define WIRELESS_DUTY_LOW_PCT   50  /* with the right-wheel gain: left 50 %, right 40 % */
 #define WIRELESS_DUTY_HIGH_PCT  80
 #define MOTOR_TOF_STALE_MS  150U  /* brake if ToF data is too old       */
 #define AUTO_BRAKE_MS       100U
@@ -59,7 +59,7 @@
 #define AUTO_TURN_MS        500U
 #define AUTO_RETRY_MS       300U  /* pause before turning again if still blocked */
 #define AUTO_IMU_STALE_MS   150U
-#define AUTO_DUTY_MAX        60
+#define AUTO_DUTY_MAX        50  /* same 50 / 40 as manual low speed */
 
 typedef enum { AUTO_CRUISE, AUTO_BRAKE, AUTO_BACKUP, AUTO_TURN, AUTO_WAIT } auto_phase_t;
 

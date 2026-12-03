@@ -34,11 +34,12 @@ static int16_t clamp_percent(int16_t val)
     return val;
 }
 
-static uint32_t duty_ticks(int16_t percent)
+/* Compare value for a signed command, scaled by the wheel's balance gain. */
+static uint32_t duty_ticks(int16_t percent, uint32_t gain_pct)
 {
     int32_t magnitude = percent;
     if (magnitude < 0) magnitude = -magnitude;
-    return (MOTOR_PWM_TICKS * (uint32_t)magnitude) / 100U;
+    return (MOTOR_PWM_TICKS * (uint32_t)magnitude * gain_pct) / (100U * 100U);
 }
 
 static void set_direction(uint8_t pin1, uint8_t pin2, int16_t percent)
@@ -116,8 +117,8 @@ void motor_drive(int16_t left_percent, int16_t right_percent)
     set_direction(MOTOR_AIN1_PIN, MOTOR_AIN2_PIN, a);
     set_direction(MOTOR_BIN1_PIN, MOTOR_BIN2_PIN, b);
 
-    TIM3->CCR1 = duty_ticks(a);
-    TIM3->CCR2 = duty_ticks(b);
+    TIM3->CCR1 = duty_ticks(a, MOTOR_LEFT_GAIN_PCT);
+    TIM3->CCR2 = duty_ticks(b, MOTOR_RIGHT_GAIN_PCT);
     gpio_write(MOTOR_STBY_PORT, MOTOR_STBY_PIN, true);
 
     s_left_cmd = left_percent;
