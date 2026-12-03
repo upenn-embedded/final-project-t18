@@ -41,8 +41,19 @@
 #include <WiFiClient.h>
 #include <BlynkSimpleEsp32.h>
 
-#define STM32_RX_PIN 38  // Connect to STM32 PA9 (TX)
-#define STM32_TX_PIN 39  // Connect to STM32 PA10 (RX)
+/* LEGACY: first ESP32-STM32 LED test from Sprint #2. It sends raw command
+ * bytes (0-4) without the A5 5A framing that nexi/Src/esp_link.c expects,
+ * so it does NOT work with the current STM32 firmware. Use
+ * NEXI_Blynk_Bridge/NEXI_Blynk_Bridge.ino instead.
+ *
+ * Current STM32 link is USART6, 115200 8N1, crossed:
+ *   STM32 PC6 (TX, CN10-4) -> ESP32 RX pin below
+ *   STM32 PC7 (RX, D9)     <- ESP32 TX pin below
+ *   common GND
+ * On an original ESP32 (not S3), GPIO34-39 are input-only, so GPIO39
+ * cannot be used as TX. */
+#define STM32_RX_PIN 38  // Connect to STM32 PC6 (USART6 TX)
+#define STM32_TX_PIN 39  // Connect to STM32 PC7 (USART6 RX)
 
 char auth[] = BLYNK_AUTH_TOKEN;
 

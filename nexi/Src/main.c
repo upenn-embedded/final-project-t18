@@ -12,7 +12,7 @@
  *  HRS-01  bare-metal C, CMSIS register definitions only (no HAL)
  *  HRS-02  distance accuracy check: "log on" streams readings for the ruler test
  *  HRS-03  LSM6DSO shares I2C1 with the VL53L0X, tilt angle reported in 0.1 deg
- *  HRS-06  two QTR-HD-01A IR sensors detect the table edge; motors brake
+ *  HRS-06  two QRE1113 IR sensors detect the table edge; motors brake
  *
  * Scope test points: PC8 toggles on every ToF sample, PC9 on every LCD
  * distance update. Serial console on the ST-Link VCP, 115200 8N1; type
@@ -57,6 +57,7 @@
 #define AUTO_BRAKE_MS       100U
 #define AUTO_BACKUP_MS      350U
 #define AUTO_TURN_MS        500U
+#define AUTO_RETRY_MS       300U  /* pause before turning again if still blocked */
 #define AUTO_IMU_STALE_MS   150U
 #define AUTO_DUTY_MAX        60
 
@@ -318,6 +319,7 @@ static void auto_drive_tick(uint32_t now)
         now - s.tof_ms > MOTOR_TOF_STALE_MS) {
         stop_motor();
         s.auto_phase = AUTO_WAIT;
+        s.auto_phase_ms = now; /* retry delay starts once the fault clears */
         return;
     }
 
@@ -358,17 +360,27 @@ static void auto_drive_tick(uint32_t now)
         break;
     case AUTO_TURN:
         if (now - s.auto_phase_ms < AUTO_TURN_MS) {
-            int16_t turn = s.auto_turn_left ? duty : -duty;
+            /* Same sign convention as Blynk LEFT (-, +) and RIGHT (+, -). */
+            int16_t turn = s.auto_turn_left ? -duty : duty;
             drive_motor(turn, -turn, MOTOR_AUTO, now);
         } else {
             stop_motor();
             s.auto_phase = AUTO_WAIT;
+            s.auto_phase_ms = now;
         }
         break;
     case AUTO_WAIT:
         stop_motor();
-        if (!at_edge && s.tof.range_mm >= NEAR_OFF_MM) {
+        if (at_edge) break; /* stay stopped until a person moves the robot */
+        if (s.tof.range_mm >= NEAR_OFF_MM) {
             s.auto_phase = AUTO_CRUISE;
+        } else if (now - s.auto_phase_ms >= AUTO_RETRY_MS) {
+            /* Obstacle still ahead: turn again in place. No extra backup,
+             * because there are no rear sensors. */
+            s.auto_edge = false;
+            s.auto_turn_left = false;
+            s.auto_phase = AUTO_TURN;
+            s.auto_phase_ms = now;
         }
         break;
     }
@@ -625,7 +637,7 @@ int main(void)
     adc_enable_pin(LDR_ADC_PORT, LDR_ADC_PIN);
     edge_init();
     lcd_init();
-    LCD_rotate(3); /* Rotate the default landscape orientation by 180 degrees. */
+    LCD_rotate(3); /* Landscape, turned 180 degrees from rotation 1. */
 
     s.tof_ok = vl53l0x_init();
     if (s.tof_ok) {

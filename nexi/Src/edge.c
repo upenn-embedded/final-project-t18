@@ -2,7 +2,7 @@
  ******************************************************************************
  * @file           : edge.c
  * @author         : NEXI team (ESE5190 Team 18, 404 Not Found)
- * @brief          : Two downward QTR-HD-01A IR sensors for table-edge detection
+ * @brief          : Two downward QRE1113 IR sensors for table-edge detection
  ******************************************************************************
  * @attention
  *

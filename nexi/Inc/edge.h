@@ -2,11 +2,11 @@
  ******************************************************************************
  * @file           : edge.h
  * @author         : NEXI team (ESE5190 Team 18, 404 Not Found)
- * @brief          : Two downward QTR-HD-01A IR sensors for table-edge detection
+ * @brief          : Two downward QRE1113 IR sensors for table-edge detection
  ******************************************************************************
  * @attention
  *
- * The QTR-HD-01A analog output is low over a reflective surface and rises
+ * The QRE1113 analog output is low over a reflective surface and rises
  * toward 3.3 V when there is nothing below the sensor (table edge).
  * Use the "edge" console command to read the raw values over the table and
  * over the edge (HRS-06), then adjust the thresholds below.

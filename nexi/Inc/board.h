@@ -70,7 +70,7 @@
 #define MOTOR_STBY_PORT       GPIOC
 #define MOTOR_STBY_PIN        4
 /* If a mirrored motor turns backward for a positive command, change 0 -> 1. */
-#define MOTOR_LEFT_REVERSE    0
+#define MOTOR_LEFT_REVERSE    0   /* floor test 2026-12-03: 0/0 is correct */
 #define MOTOR_RIGHT_REVERSE   0
 
 /* ---------------- ESP32 Feather UART (3.3 V, 8N1, AF8) ---------------- */
@@ -78,7 +78,7 @@
 #define ESP_UART_TX_PIN       6       /* PC6, CN10 pin 4 */
 #define ESP_UART_RX_PIN       7       /* PC7, Arduino D9 */
 
-/* ---------------- QTR-HD-01A downward IR edge sensors (ADC1) ---------------- */
+/* ---------------- QRE1113 downward IR edge sensors (ADC1) ---------------- */
 #define EDGE_LEFT_PORT        GPIOA    /* A2 */
 #define EDGE_LEFT_PIN         4
 #define EDGE_LEFT_CH          4
