@@ -14,6 +14,7 @@
 #include "face.h"
 #include "LCD_GFX.h"
 #include "ST7735.h"
+#include "vl53l0x.h"
 #include <stdio.h>
 
 #define EYE_L_X 50
@@ -139,7 +140,10 @@ void status_draw_static(void)
 void status_draw_distance(uint16_t mm, bool valid)
 {
     char buf[16];
-    if (valid) {
+    bool far = valid && mm >= VL53L0X_OUT_OF_RANGE; /* nothing ahead */
+    if (far) {
+        snprintf(buf, sizeof buf, "   far    ");
+    } else if (valid) {
         /* fixed width so old digits are always overwritten */
         snprintf(buf, sizeof buf, "%3u.%u cm ", mm / 10U, mm % 10U);
     } else {

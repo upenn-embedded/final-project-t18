@@ -81,6 +81,10 @@ BLYNK_CONNECTED()
 void setup()
 {
     Serial.begin(115200); /* Feather USB serial monitor */
+    /* Drop log output instead of blocking when no host is reading the USB
+     * port. Blocking here delayed Blynk events and starved the keepalive,
+     * so a held button stopped after the STM32's 500 ms timeout. */
+    Serial.setTxTimeoutMs(0);
     Serial1.begin(LINK_BAUD, SERIAL_8N1, RX, TX); /* Feather header RX/TX */
 
     WiFi.mode(WIFI_STA);

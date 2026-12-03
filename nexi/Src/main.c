@@ -694,7 +694,8 @@ int main(void)
             /* Emergency brake as soon as a new sample indicates a hazard. */
             motor_safety_tick(millis());
             if (s.log_tof) {
-                printf("TOF,%lu,%u,%u\n", (unsigned long)now, r.range_mm, r.status);
+                printf("TOF,%lu,%u,%u,sig=%u,amb=%u,clear=%u\n", (unsigned long)now, r.range_mm,
+                       r.status, r.signal, r.ambient, (unsigned)r.clear);
             }
         }
 

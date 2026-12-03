@@ -443,6 +443,33 @@ bool vl53l0x_stop_continuous(void)
     return s_ok;
 }
 
+/* Device range status codes (RESULT_RANGE_STATUS bits 6:3). 1-3 are laser
+ * (VCSEL) or VHV hardware faults; 11 is a completed measurement. The rest
+ * mean the sensor saw nothing it could range (no target, weak signal,
+ * phase or sigma check failed). */
+#define STATUS_HW_FAULT_FIRST  1U
+#define STATUS_HW_FAULT_LAST   3U
+#define STATUS_RANGE_COMPLETE  11U
+
+static bool is_hardware_fault(uint8_t status)
+{
+    return status >= STATUS_HW_FAULT_FIRST && status <= STATUS_HW_FAULT_LAST;
+}
+
+/* True when the reading means "nothing ahead" rather than an obstacle. */
+static bool sees_nothing(const vl53l0x_result_t *r)
+{
+    if (r->status != STATUS_RANGE_COMPLETE) {
+        return true;                            /* no usable return at all */
+    }
+    if (r->range_mm >= VL53L0X_OUT_OF_RANGE) {
+        return true;                            /* "out of range" marker */
+    }
+    /* A real close object reflects strongly; a weak close echo is stray
+     * light from the table or chassis (it shows up as 0-30 mm). */
+    return r->range_mm < VL53L0X_NEAR_MM && r->signal < VL53L0X_NEAR_MIN_SIGNAL;
+}
+
 bool vl53l0x_poll(vl53l0x_result_t *out)
 {
     uint8_t irq = 0;
@@ -450,15 +477,31 @@ bool vl53l0x_poll(vl53l0x_result_t *out)
         return false;
     }
 
-    /* RESULT_RANGE_STATUS block: [0] status, [10..11] range in mm */
+    /* RESULT_RANGE_STATUS block: [0] status, [6..7] signal rate,
+     * [8..9] ambient rate, [10..11] range in mm. */
     uint8_t buf[12];
     if (!i2c_read(VL53L0X_ADDR, RESULT_RANGE_STATUS, buf, sizeof buf)) {
         return false;
     }
     i2c_write_u8(VL53L0X_ADDR, SYSTEM_INTERRUPT_CLEAR, 0x01);
 
-    out->status = (buf[0] >> 3) & 0x0F;
+    out->status   = (buf[0] >> 3) & 0x0F;
+    out->signal   = (uint16_t)((buf[6] << 8) | buf[7]);
+    out->ambient  = (uint16_t)((buf[8] << 8) | buf[9]);
     out->range_mm = (uint16_t)((buf[10] << 8) | buf[11]);
-    out->valid = (out->status == 11) && (out->range_mm < VL53L0X_OUT_OF_RANGE);
+
+    if (is_hardware_fault(out->status)) {
+        out->clear = false;
+        out->valid = false;
+    } else if (sees_nothing(out)) {
+        /* Report an open path as a valid, very far reading so every
+         * "obstacle too close" check passes without special cases. */
+        out->clear = true;
+        out->valid = true;
+        out->range_mm = VL53L0X_OUT_OF_RANGE;
+    } else {
+        out->clear = false;
+        out->valid = true;
+    }
     return true;
 }
