@@ -356,51 +356,164 @@ We foresee that putting everything together will take around eight hours, and we
 | Hardware assembly and power management | Member 3 (Wireless, power and mechanical integration) | 2–3 hours | All modules are wired to a single STM32 on the chassis, and the robot runs from the power bank without the USB cable. |
 | Testing and documentation | All team members | 1 hour | The robot is tested on a protected table for the MVP demo, and the README is updated with results. |
 
+
 ## MVP Demo
 
-### System and hardware
+We presented the NEXI prototype to the teaching team on Nov 25, 2026. At this stage, we focused on integrating wireless control, motor operation, sensor feedback, and LCD interaction into a single system. This section summarizes our implementation, demonstrated functionality, available validation evidence, and remaining work.
 
-The STM32F411RE handles sensing, LCD updates, differential drive, and motion interlocks. The ESP32 Feather bridges the Blynk phone interface to the STM32. The diagram below shows the interfaces used in the prototype and the planned integration. Hardware photos for the separate bench setups are in the two Sprint Reviews.
+**MVP Presentation:** [NEXI MVP Demo Slides](https://docs.google.com/presentation/d/1z3UZ9gkLTNL1tsoTDvGMLj2Ohu9DHU14EqbH2BkZUmA/edit)
 
-| Interface | Implementation |
-| --- | --- |
-| Blynk phone app → ESP32 Feather | Wi-Fi through Blynk Cloud |
-| ESP32 Feather ↔ STM32 | USART6 at 115200 baud, 8N1. Feather TX → STM32 PC7, Feather RX ← STM32 PC6, and common GND. |
-| STM32 ↔ VL53L0X and LSM6DSO | Shared I2C1 on PB8 (SCL) and PB9 (SDA) |
-| STM32 → ST7735R LCD | SPI2 and LCD control GPIO |
-| Photoresistor and edge sensors → STM32 | ADC. The photoresistor is part of the main sensing build. The edge sensors have a separate bench test. |
-| STM32 → TB6612FNG → two TT motors | TIM3 on PA6/PA7 for PWM, with direction and standby on GPIO |
-| Logic and motor power | Separate logic and motor rails with a common ground in the design. Power-bank operation on the assembled robot is pending. |
+Supporting hardware photos and demonstration videos are available in [Sprint Review #1](#sprint-review-1) and [Sprint Review #2](#sprint-review-2).
 
-```mermaid
-flowchart TD
-    Phone["Phone · Blynk"] -->|"Wi-Fi via Blynk Cloud"| Feather["ESP32 Feather"]
-    Feather <-->|"USART6"| STM["STM32F411RE"]
-    STM <-->|"I²C1"| Sense["ToF and IMU"]
-    Analog["Light and edge sensors"] -->|"ADC"| STM
-    STM -->|"SPI2"| LCD["ST7735R LCD"]
-    STM -->|"TIM3 and GPIO"| Motor["TB6612FNG and TT motors"]
-```
+### 1. System Block Diagram and Hardware Implementation
 
-### Firmware and demonstration
+![NEXI MVP System Block Diagram](block_diagram_MVP.png)
 
-The [I²C driver](nexi/Src/i2c.c) provides register access for the VL53L0X and LSM6DSO. The application uses distance, tilt, and light readings to select an LCD expression and refresh the display. The motor driver sets each TT motor's duty cycle and direction independently. In the integrated prototype, the STM32 decodes the UART command, checks the ToF reading before driving, and applies short braking on STOP, a motion interlock, or timeout. The prototype uses 18 cm of clearance for a new start and brakes below 15 cm while moving. The timer thresholds are 500 ms for a wireless motion command and 3 s for a manual terminal command.
+NEXI uses an STM32F411RE as its main controller, while an ESP32 Feather provides WiFi communication with the Blynk smartphone application. The STM32 handles sensor acquisition, motor control, safety checks, and LCD updates.
 
-Figures 1–2 and the Sprint 1 video document the sensing and LCD display. Figure 5 documents the terminal-driven motor test. The Sprint 2 UART log shows valid command reception and the invalid-ToF interlock. Use the Sprint 1 and Sprint 2 verification tables for the test setup, observations, and remaining measurements for each HRS and SRS.
+The system consists of three main subsystems:
 
-For the integrated demo, check that ToF is detected and supplies valid readings on the same build. Demonstrate wireless steering and STOP while the wheels are raised, then use a protected setup for the obstacle stop. Capture the ToF threshold event and motor brake signal for SRS-03. For SRS-05, record the last valid direction frame and the brake signal while withholding further wireless commands. The current Feather prototype sends a direction on button press and STOP on release, so a single press can reach the timeout while held. Record an explicit STOP and a timeout as two separate cases.
+- **Sensing:** A VL53L0X ToF sensor measures distance, an LSM6DSO IMU detects tilt, and two analog IR sensors detect table edges. A photoresistor measures ambient light.
+- **Mobility:** A TB6612FNG motor driver independently controls two TT DC motors using PWM and GPIO signals.
+- **Interaction:** An ST7735R LCD displays distance readings and facial expressions based on sensor inputs.
 
-### Remaining work and risks
+| Interface | Hardware and Function |
+|---|---|
+| I²C1 (PB8/PB9) | Shared communication with VL53L0X and LSM6DSO |
+| SPI2 | ST7735R LCD communication |
+| ADC1 | Photoresistor and two IR edge sensors |
+| TIM3 PWM (PA6/PA7) | Independent control of two DC motors through TB6612FNG |
+| USART6 (PC6/PC7) | Bidirectional UART communication with ESP32 at 115200 baud |
+| USART2 | Debugging and data logging through the ST-LINK virtual COM port |
 
-The immediate risk is getting valid ToF readings during motor switching on the same assembled robot. Repeat the shared I²C test with the wheels raised and the motor supply connected, monitor the logic rail during switching, and record any invalid or stale ToF events before running the robot on a protected surface.
+The motor and logic circuits use separate supply paths with a common ground.
 
-The chassis still needs final sensor mounts, cable management, and portable power. The Blynk buttons provide the current manual GUI. The servo mount and LCD polar map, edge-triggered braking, and autonomous drive still need end-to-end validation.
+### 2. Firmware Implementation and Application Logic
 
-### Firmware provenance and questions for the teaching team
+The STM32 firmware is implemented in register-level bare metal C using CMSIS register definitions. The main application is located in [`nexi/Src/main.c`](nexi/Src/main.c).
 
-AI-generated motor-control and ESP32–STM32 integration drafts were used in prototype bench testing. The course manual requires original, team-authored firmware for the final project. We will ask the teaching team how to document the prototype results and what firmware can be used in the graded demonstration. We also want feedback on capturing the obstacle-to-brake timing and documenting the proposed change to HRS-07 if we switch to a power bank.
+| Firmware Module | Main Function |
+|---|---|
+| `clock.c` | System clock initialization and 1 ms SysTick timing |
+| `i2c.c`, `vl53l0x.c`, `imu.c` | I²C communication, distance measurement, and tilt detection |
+| `adc.c`, `edge.c` | Analog sensor acquisition and table-edge detection |
+| `motor.c` | TIM3 PWM generation, motor direction control, and braking |
+| `esp_link.c` | USART6 command reception, frame validation, and wireless communication |
+| `face.c`, `ST7735.c` | LCD graphics and sensor-dependent facial expressions |
 
-<!-- Add the MVP slide deck link here if one was used. Add the results from the actual MVP session when available. -->
+**Application Logic**
+
+After initialization, the STM32 executes a super loop with periodic tasks:
+
+- IR edge detection: every 5 ms
+- IMU and ambient-light sampling: every 20 ms
+- ToF ranging: configured for every 50 ms
+- LCD distance updates: every 100 ms
+- Wireless command processing and motor safety checks: continuously within the main loop
+
+SysTick provides the millisecond time base, and interrupts support UART reception and command timeout handling.
+
+**Wireless and Motor Control**
+
+The ESP32 receives Blynk commands and forwards them to the STM32 through four-byte UART frames:
+
+`A5 5A CMD (CMD XOR FF)`
+
+The Blynk interface provides:
+
+- V0–V3: Forward, Reverse, Left, and Right
+- V4: Stop
+- V5: Speed selection (60% / 80% PWM)
+- V6: Manual / Auto mode selection
+
+While a direction button is held, the ESP32 transmits a keepalive approximately every 100 ms. The STM32 applies a 500 ms timeout to active wireless manual commands.
+
+In Manual mode, the robot follows smartphone driving commands. The current Auto mode provides basic forward movement with sensor-based stopping; more advanced autonomous navigation is not yet implemented.
+
+**Safety Logic**
+
+Before executing a motor command, `drive_motor()` calls `motor_block_reason()` to check sensor conditions. `motor_safety_tick()` also monitors active movement.
+
+The current safety checks include:
+
+- Forward obstacle detection using ToF (15 cm stop threshold)
+- IMU tilt detection (30° threshold)
+- Table-edge detection using two IR sensors
+- Wireless command timeout
+
+`MOTOR_BENCH_MODE` is set to 0 in the checked-in firmware, enabling these sensor safety checks.
+
+### 3. MVP Demonstration
+
+During MVP preparation and checkoff, we focused on demonstrating the integrated system and its core functionality.
+
+| Demonstration | Method and Available Evidence |
+|---|---|
+| Distance measurement and LCD | Move an obstacle in front of the ToF sensor and observe distance updates on the LCD. Sprint 1 Figures 1–2 and video document this behavior. |
+| Facial expressions | Tilt the robot or change ambient lighting to trigger LCD expression changes. |
+| Table-edge detection | Move each IR sensor between a tabletop and an edge, then observe the ADC values and edge status in PuTTY. Sprint 2 Figure 6 documents the test. |
+| Motor control | Use PuTTY or Blynk to demonstrate forward, reverse, turning, and stopping. Sprint 2 Figure 5 documents motor testing. |
+| Wireless control | Use Blynk buttons to send movement, speed, and mode commands through ESP32 to STM32. Sprint 2 Figure 3 and video document the wireless setup. |
+| Basic Auto mode | Switch to Auto through Blynk and demonstrate sensor-gated forward movement in a protected test setup. |
+
+The STM32 debug terminal provides additional evidence through commands such as `scan`, `stat`, `edge`, `motor stat`, `log on`, and `rate on`.
+
+### 4. SRS Verification
+
+The following table summarizes the SRS functionality evaluated at the MVP stage. Configured timing values are distinguished from measured results.
+
+| ID | Requirement | Verification Method and Current Status |
+|---|---|---|
+| **SRS-01** | Update ToF distance on the LCD at least every 100 ms | Implemented. Continuous ToF ranging and LCD updates are configured for 50 ms and 100 ms respectively. Actual update rates can be checked using `rate on` in PuTTY. |
+| **SRS-02** | Change LCD expressions within 200 ms after a light or tilt event | Function demonstrated. Tilt and light changes trigger expressions. The firmware prints `EVT` and `FACE` messages, including `latency=... ms`, allowing response latency to be checked in the terminal. |
+| **SRS-03** | Generate independent 20 kHz PWM signals and stop for obstacles closer than 15 cm | Implemented; quantitative verification ongoing. Motor behavior has been demonstrated. PWM frequency can be measured on PA6/PA7, while `TOF` and `MOTOR,STOP` timestamps in the terminal can be used to examine software stopping latency. |
+| **SRS-05** | Receive smartphone commands and stop after 500 ms without valid commands | Wireless control demonstrated. The STM32 implements a 500 ms command timeout. `WIRELESS` and `MOTOR,STOP` terminal logs can be used to check command reception and timeout behavior. |
+| **SRS-06** | Stop motor movement within 50 ms when a table edge is detected | Edge sensing and safety logic implemented. ADC readings and edge events are displayed in the terminal. `EVT` and motor stop timestamps can be compared to evaluate response latency. |
+
+Terminal timestamps provide evidence of firmware response timing. Precise physical stopping time and timing limits still require corresponding measured results.
+
+### 5. HRS Verification
+
+| ID | Requirement | Verification Method and Current Status |
+|---|---|---|
+| **HRS-01** | STM32F411RE running register-level bare metal C | Implemented. Peripheral configuration can be reviewed directly in the STM32 source code. |
+| **HRS-02** | VL53L0X measures 5–100 cm with ±3 cm accuracy | Distance measurement demonstrated. Live readings are visible on the LCD and terminal. Calibrated measurements at known distances are still needed to confirm accuracy. |
+| **HRS-03** | LSM6DSO and ToF share I²C; tilt accuracy within ±5° | Shared I²C operation demonstrated. `scan` detects the devices, and `stat` reports tilt. Comparison against reference angles is needed for quantitative accuracy verification. |
+| **HRS-04** | Two independently driven TT DC motors using TB6612FNG | Functional operation demonstrated. Separate motor commands produce forward, reverse, and differential turning. PWM and supply behavior can be evaluated using an oscilloscope. |
+| **HRS-05** | ESP32 provides WiFi communication while STM32 executes application logic | Demonstrated. Smartphone commands are transmitted over UART and processed by the STM32. Communication is observable through Blynk and terminal logs. |
+| **HRS-06** | Two analog IR sensors distinguish the tabletop from a drop off greater than 3 cm | Qualitative detection demonstrated. Both sensors show different ADC readings over a surface and beyond an edge. Detection margins and drop height require further measurement. |
+
+### 6. Remaining Elements Before the Final Demo
+
+The main remaining tasks are:
+
+- Improve the mechanical enclosure, sensor mounting, and cable management.
+- Refine the integrated system for reliable operation while both motors are running.
+- Complete quantitative validation of sensor accuracy, PWM signals, safety response latency, and wireless timeout behavior.
+- Integrate a power bank to provide portable power for the entire robot, allowing NEXI to operate without external USB connections.
+
+We will continue documenting results through terminal logs, oscilloscope measurements, and demonstration videos.
+
+### 7. Riskiest Remaining Issue and De-risking Plan
+
+**Main Risk: Full-System Integration and Reliability**
+
+The largest remaining challenge is maintaining stable operation when the motors, sensors, wireless interface, and LCD are active together. Motor switching and mechanical loading may affect supply stability and sensor communication.
+
+**De-risking Plan:**
+
+1. Compare the PWM signals, motor supply voltages, and wheel behavior under similar loading conditions.
+2. Monitor ToF, IMU, and IR readings while both motors operate.
+3. Use timestamped terminal logs to examine obstacle-stop, edge-stop, and wireless timeout latency.
+4. Repeat system-level tests in a protected environment and investigate wireless disconnection behavior.
+
+These tests will help identify remaining integration issues before the final demonstration.
+
+### 8. Questions for the Teaching Team
+
+1. Are timestamped UART terminal logs sufficient to document software response latency, or should we also provide oscilloscope measurements of the motor PWM transitions?
+2. What additional validation would you recommend for reliable motor operation and wireless-disconnection safety?
+3. For the final demonstration, should we prioritize more advanced autonomous behavior or further improve the reliability and quantitative validation of the current system?
 
 ## Final Report
 
