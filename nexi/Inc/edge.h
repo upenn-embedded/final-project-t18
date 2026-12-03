@@ -22,8 +22,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define EDGE_ON_ADC   3000U /* above this (of 4095) -> edge                 */
-#define EDGE_OFF_ADC  2500U /* below this -> table again (hysteresis)       */
+#define EDGE_ON_ADC   4000U /* above this (of 4095) -> edge                 */
+#define EDGE_OFF_ADC  3800U /* below this -> table again (hysteresis)       */
 
 typedef struct {
     uint16_t left_adc, right_adc;

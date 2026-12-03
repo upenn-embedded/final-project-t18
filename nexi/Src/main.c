@@ -51,9 +51,16 @@
 #define MOTOR_BENCH_MODE     0
 #define MOTOR_TIMEOUT_MS    3000U /* USB manual command timeout             */
 #define WIRELESS_TIMEOUT_MS  500U /* ESP32 command timeout (SRS-05)          */
-#define WIRELESS_DUTY_LOW_PCT   40
-#define WIRELESS_DUTY_HIGH_PCT  60
+#define WIRELESS_DUTY_LOW_PCT   60
+#define WIRELESS_DUTY_HIGH_PCT  80
 #define MOTOR_TOF_STALE_MS  150U  /* brake if ToF data is too old       */
+#define AUTO_BRAKE_MS       100U
+#define AUTO_BACKUP_MS      350U
+#define AUTO_TURN_MS        500U
+#define AUTO_IMU_STALE_MS   150U
+#define AUTO_DUTY_MAX        60
+
+typedef enum { AUTO_CRUISE, AUTO_BRAKE, AUTO_BACKUP, AUTO_TURN, AUTO_WAIT } auto_phase_t;
 
 #define TILT_ON_DECI        300   /* > 30.0 deg -> tilted                   */
 #define TILT_OFF_DECI       250   /* < 25.0 deg -> level again              */
@@ -79,6 +86,9 @@ typedef struct {
     bool log_tof, log_rate;
     uint32_t n_tof, n_lcd;    /* per-second counters for the RATE line */
     bool auto_mode;           /* true = autonomous exploration mode    */
+    auto_phase_t auto_phase;
+    uint32_t auto_phase_ms, imu_ms;
+    bool auto_edge, auto_turn_left;
 } app_t;
 
 static app_t s;
@@ -100,14 +110,20 @@ static const char *motor_block_reason(uint32_t now, bool starting, int16_t left,
     (void)right;
     return NULL; /* ONLY for raised-wheel bench verification. */
 #else
-    /* Autonomous motion stops for any sensor hazard, in every direction. */
+    /* Faults stop all autonomous motion; only bounded recovery may reverse. */
     if (s.auto_mode) {
         if (!s.imu_ok || !s.imu_valid) return "IMU invalid";
+        if (now - s.imu_ms > AUTO_IMU_STALE_MS) return "IMU stale";
         if (s.tilted) return "tilted";
-        if (edge_any(edge_state())) return "table edge";
         if (!s.tof_ok || !s.tof.valid) return "ToF invalid";
         if ((now - s.tof_ms) > MOTOR_TOF_STALE_MS) return "ToF stale";
-        if (s.tof.range_mm < NEAR_ON_MM) return "obstacle too close";
+        bool reverse = left < 0 && right < 0;
+        bool backup = s.auto_phase == AUTO_BACKUP && reverse &&
+                      now - s.auto_phase_ms < AUTO_BACKUP_MS;
+        if (reverse && !backup) return "backup limit";
+        if (edge_any(edge_state()) && !backup) return "table edge";
+        if (left + right > 0 && s.tof.range_mm <
+            (starting ? NEAR_OFF_MM : NEAR_ON_MM)) return "obstacle too close";
         return NULL;
     }
     bool forward = (left + right) > 0;
@@ -130,9 +146,13 @@ static const char *motor_block_reason(uint32_t now, bool starting, int16_t left,
 void systick_app_tick(uint32_t now)
 {
     motor_source_t source = s_motor_source;
-    if (source == MOTOR_IDLE || source == MOTOR_AUTO) return; //when in auto mode the 500ms timeout won't affect
-    uint32_t limit = source == MOTOR_WIRELESS ? WIRELESS_TIMEOUT_MS : MOTOR_TIMEOUT_MS;
-    if (source != MOTOR_IDLE && now - s_motor_command_ms >= limit) {
+    if (source == MOTOR_IDLE) return;
+    uint32_t limit = source == MOTOR_AUTO ? 150U :
+                     source == MOTOR_WIRELESS ? WIRELESS_TIMEOUT_MS : MOTOR_TIMEOUT_MS;
+    bool recovery_expired = source == MOTOR_AUTO &&
+        ((s.auto_phase == AUTO_BACKUP && now - s.auto_phase_ms >= AUTO_BACKUP_MS) ||
+         (s.auto_phase == AUTO_TURN && now - s.auto_phase_ms >= AUTO_TURN_MS));
+    if (recovery_expired || now - s_motor_command_ms >= limit) {
         motor_brake();
         s_motor_source = MOTOR_IDLE;
         s_timeout_ms = now;
@@ -186,7 +206,8 @@ static void motor_safety_tick(uint32_t now)
     if (timeout != MOTOR_IDLE) {
         if (timeout == MOTOR_WIRELESS) esp_link_reply('T');
         printf("MOTOR,STOP,%s-command-timeout,t=%lu\n",
-               timeout == MOTOR_WIRELESS ? "wireless" : "manual", (unsigned long)timeout_ms);
+               timeout == MOTOR_AUTO ? "auto" : timeout == MOTOR_WIRELESS ? "wireless" : "manual",
+               (unsigned long)timeout_ms);
     }
 
     if (s_motor_source != MOTOR_IDLE) {
@@ -250,6 +271,7 @@ static void wireless_poll(void)
         return;
     case ESP_MODE_AUTO: //Auto mode
         s.auto_mode = true;
+        s.auto_phase = AUTO_CRUISE;
         stop_motor();
         esp_link_reply('A');
         printf("WIRELESS,MODE,AUTO,rx=%lu\n", (unsigned long)message.received_ms);
@@ -286,10 +308,70 @@ static void wireless_poll(void)
 static void auto_drive_tick(uint32_t now)
 {
     if (!s.auto_mode) return;
+    now = millis();
 
-    /* drive_motor applies the shared IR, ToF and IMU stop conditions. */
     int16_t duty = s_wireless_duty_pct;
-    drive_motor(duty, duty, MOTOR_AUTO, now);
+    if (duty > AUTO_DUTY_MAX) duty = AUTO_DUTY_MAX;
+    /* Fault recovery requires a fresh, level sample from both I2C sensors. */
+    if (!s.imu_ok || !s.imu_valid || now - s.imu_ms > AUTO_IMU_STALE_MS ||
+        s.tilted || !s.tof_ok || !s.tof.valid ||
+        now - s.tof_ms > MOTOR_TOF_STALE_MS) {
+        stop_motor();
+        s.auto_phase = AUTO_WAIT;
+        return;
+    }
+
+    const edge_state_t *edge = edge_state();
+    bool at_edge = edge_any(edge);
+    /* An edge takes priority over an obstacle turn, without extending backup. */
+    if ((s.auto_phase == AUTO_CRUISE && (at_edge || s.tof.range_mm < NEAR_ON_MM)) ||
+        (s.auto_phase == AUTO_TURN && at_edge) ||
+        (s.auto_phase == AUTO_BRAKE && at_edge && !s.auto_edge)) {
+        stop_motor();
+        s.auto_edge = at_edge;
+        s.auto_turn_left = at_edge && edge->right && !edge->left;
+        s.auto_phase = AUTO_BRAKE;
+        s.auto_phase_ms = now;
+        return;
+    }
+
+    switch (s.auto_phase) {
+    case AUTO_CRUISE:
+        drive_motor(duty, duty, MOTOR_AUTO, now);
+        break;
+    case AUTO_BRAKE:
+        stop_motor();
+        if (now - s.auto_phase_ms >= AUTO_BRAKE_MS) {
+            s.auto_phase = AUTO_BACKUP;
+            s.auto_phase_ms = now;
+        }
+        break;
+    case AUTO_BACKUP:
+        if (now - s.auto_phase_ms < AUTO_BACKUP_MS) {
+            drive_motor(-duty, -duty, MOTOR_AUTO, now);
+        } else {
+            stop_motor();
+            /* Never spin while either front sensor is still over an edge. */
+            s.auto_phase = at_edge ? AUTO_WAIT : AUTO_TURN;
+            s.auto_phase_ms = now;
+        }
+        break;
+    case AUTO_TURN:
+        if (now - s.auto_phase_ms < AUTO_TURN_MS) {
+            int16_t turn = s.auto_turn_left ? duty : -duty;
+            drive_motor(turn, -turn, MOTOR_AUTO, now);
+        } else {
+            stop_motor();
+            s.auto_phase = AUTO_WAIT;
+        }
+        break;
+    case AUTO_WAIT:
+        stop_motor();
+        if (!at_edge && s.tof.range_mm >= NEAR_OFF_MM) {
+            s.auto_phase = AUTO_CRUISE;
+        }
+        break;
+    }
 }
 
 static bool parse_motor_percent(const char *text, int16_t *out)
@@ -487,6 +569,7 @@ static void sense(void)
     IMU_Data_t imu;
     s.imu_valid = s.imu_ok && IMU_getAll(&imu) == 0;
     if (s.imu_valid) {
+        s.imu_ms = now;
         s.tilt_deci = IMU_tiltDeciDeg(&imu);
         bool tilted = s.tilted ? (s.tilt_deci > TILT_OFF_DECI) : (s.tilt_deci > TILT_ON_DECI);
         if (tilted != s.tilted) {
@@ -542,7 +625,7 @@ int main(void)
     adc_enable_pin(LDR_ADC_PORT, LDR_ADC_PIN);
     edge_init();
     lcd_init();
-    LCD_rotate(1); /* Rotate the default landscape orientation by 180 degrees. */
+    LCD_rotate(3); /* Rotate the default landscape orientation by 180 degrees. */
 
     s.tof_ok = vl53l0x_init();
     if (s.tof_ok) {
