@@ -545,7 +545,7 @@ Figure 9. Dizzy face due to IMU inclination
 #### Videos
 [General Functionality](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing)
 
-[IMU and IR functionality](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing)
+[IMU and IR functionality](https://drive.google.com/file/d/1k-goR9WnvfqQallJFg-f5vGsIXIMH3uV/view?usp=sharing)
 
 ## Appendix — Firmware and external libraries
 
