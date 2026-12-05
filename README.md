@@ -552,7 +552,7 @@ The LCD displays facial expressions and distance information based on sensor rea
 
 The LCD, ToF sensor, IMU, and motor controller operate together through the periodic tasks in the STM32 main loop.
 
-### 3. Safety Mechanisms
+### 2. Safety Mechanisms
 
 The final firmware includes the following safety mechanisms:
 
@@ -567,7 +567,7 @@ The final firmware includes the following safety mechanisms:
 
 The STM32 executes the safety checks independently of the smartphone application.
 
-### 4. Improvements
+### 3. Improvements
 
 - Extended basic autonomous movement into a multi-state obstacle avoidance algorithm.
 - Added automatic reversing and turning after detecting obstacles or table edges.
@@ -576,7 +576,7 @@ The STM32 executes the safety checks independently of the smartphone application
 - Improved sensor fault handling during autonomous operation.
 - Refined the LCD orientation and motor direction configuration for the assembled robot.
 
-### 5. Final Demonstration Plan
+### 4. Final Demonstration Plan
 
 During the final demonstration, we showcased the following functionality:
 
