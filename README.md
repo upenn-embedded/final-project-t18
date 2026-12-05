@@ -515,6 +515,83 @@ These tests will help identify remaining integration issues before the final dem
 2. What additional validation would you recommend for reliable motor operation and wireless-disconnection safety?
 3. For the final demonstration, should we prioritize more advanced autonomous behavior or further improve the reliability and quantitative validation of the current system?
 
+
+## Final Demonstration
+
+### 1. Final Functionality
+
+#### Manual Control
+
+The robot can be controlled wirelessly through the Blynk application. Users can move NEXI forward, backward, left, or right by holding the corresponding direction button. Releasing the button stops the robot.
+
+Two speed settings are available, corresponding to nominal PWM duty cycles of 50% and 80%. Independent wheel compensation is applied to reduce differences in motor speed.
+
+The user can switch between manual and autonomous operation through the Blynk interface. A manual direction command also overrides autonomous operation.
+
+#### Autonomous Exploration
+
+In autonomous operation, NEXI moves forward while monitoring the ToF sensor, IMU, and downward facing IR sensors.
+
+The autonomous driving algorithm is implemented as a state machine with five states:
+
+| State | Function |
+|---|---|
+| CRUISE | Move forward while monitoring sensor readings. |
+| BRAKE | Stop when an obstacle or table edge is detected. |
+| BACKUP | Reverse for a limited period to move away from the detected hazard. |
+| TURN | Rotate to change the direction of movement. |
+| WAIT | Remain stopped until it is safe to resume movement or attempt another turn. |
+
+The robot brakes for 100 ms, reverses for up to 350 ms, and turns for up to 500 ms during the avoidance sequence. These durations are configured in the firmware.
+
+Table-edge detection takes priority over obstacle avoidance. If either front IR sensor continues to detect an edge after reversing, the robot remains stopped rather than attempting an unsafe turn.
+
+#### Interactive LCD Display
+
+The LCD displays facial expressions and distance information based on sensor readings. The robot changes its expression in response to nearby objects, ambient lighting, and changes in orientation.
+
+The LCD, ToF sensor, IMU, and motor controller operate together through the periodic tasks in the STM32 main loop.
+
+### 3. Safety Mechanisms
+
+The final firmware includes the following safety mechanisms:
+
+| Safety mechanism | System response |
+|---|---|
+| Obstacle detection | Stop forward movement when an obstacle is detected within 15 cm. |
+| Table-edge detection | Prevent unsafe movement when either front IR sensor detects an edge. |
+| Tilt detection | Stop motor operation when excessive tilt is detected. |
+| Wireless timeout | Stop active wireless manual driving if no valid command or keepalive is received within 500 ms. |
+| Sensor data timeout | Stop autonomous movement when ToF or IMU data becomes invalid or outdated. |
+| Manual override | Exit autonomous operation when a manual driving command is received. |
+
+The STM32 executes the safety checks independently of the smartphone application.
+
+### 4. Improvements
+
+- Extended basic autonomous movement into a multi-state obstacle avoidance algorithm.
+- Added automatic reversing and turning after detecting obstacles or table edges.
+- Added independent PWM compensation for the two drive motors.
+- Refined wireless driving commands and manual override behavior.
+- Improved sensor fault handling during autonomous operation.
+- Refined the LCD orientation and motor direction configuration for the assembled robot.
+
+### 5. Final Demonstration Plan
+
+During the final demonstration, we showcased the following functionality:
+
+| Demonstration | Expected behavior |
+|---|---|
+| Wireless manual control | NEXI responds to smartphone direction commands and stops when the button is released. |
+| Speed adjustment | NEXI operates at two selectable driving speeds. |
+| Autonomous exploration | NEXI moves independently and changes direction when encountering an obstacle. |
+| Table-edge protection | NEXI detects an edge and performs a controlled safety response. |
+| IMU interaction | NEXI changes its facial expression and stops unsafe movement when tilted. |
+| LCD interaction | Facial expressions and distance information respond to changes in the environment. |
+
+Quantitative validation results and the final project evaluation will be documented in the Final Report section.
+
+
 ## Final Report
 
 Final report and GitHub Pages publication are pending.
