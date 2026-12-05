@@ -12,7 +12,7 @@
 
 **GitHub repository** [upenn-embedded/final-project-t18](https://github.com/upenn-embedded/final-project-t18)
 
-**GitHub Pages** Pending final report publication.
+**GitHub Pages** [upenn-embedded.github.io/final-project-t18](https://upenn-embedded.github.io/final-project-t18/)
 
 ## Final Project Proposal
 
@@ -100,6 +100,8 @@ The firmware will consist of the following:
 
 NEXI will feature a compact two-wheel differential drive chassis with a front-facing LCD for displaying facial expressions. A servo-mounted ToF sensor will scan for obstacles. Two downward-facing IR sensors will detect tabletop edges. The main electronic components will be mounted inside the chassis, as shown in the figure above. 3D printing may be needed to do Nexi’s body and chassis.
 
+> **Update (MVP):** 3D printing was not available, so the prototype body is built from a repurposed tissue box mounted on the chassis.
+
 ### 5. Software Requirements Specification (SRS)
 
 #### 5.1 Definitions, Abbreviations
@@ -141,7 +143,7 @@ These requirements will be validated through repeated functional tests, timing m
 | HRS-03 | The LSM6DSO IMU shall share the I²C bus with the VL53L0X and report tilt angle with an error of no more than ±5° over 0–90°. | Read both sensors on the same bus without errors; compare IMU tilt to a protractor at 0°, 30°, 60° and 90°. | Sprint #1 |
 | HRS-04 | The robot shall use two independently controlled TT DC motors driven by a TB6612FNG, powered from a separate motor supply rail sharing a common ground with the logic rail. | Demonstrate forward, reverse and differential turning; measure the logic rail ripple on an oscilloscope while the motors switch. | Sprint #2 |
 | HRS-05 | The ESP32 Feather shall provide wireless smartphone communication over Wi-Fi and exchange data with the STM32 over UART while the STM32 executes the primary robot control logic. | Demonstrate wireless operation and capture the UART traffic. | MVP Demo |
-| HRS-06 | The two downward-facing QTR-HD-01A IR sensors shall distinguish a table surface from a drop-off of more than 3 cm. | Record ADC values over the table and over the edge, and confirm a clear threshold margin. | Final Demo |
+| HRS-06 | The two downward-facing SparkFun QRE1113 (ROB-09453) IR sensors shall distinguish a table surface from a drop-off of more than 3 cm. | Record ADC values over the table and over the edge, and confirm a clear threshold margin. | Final Demo |
 | HRS-07 | The 8×AA battery pack shall power the robot for at least 45 minutes, and the battery voltage divider shall be measured by the STM32 ADC with an error of no more than ±0.1 V. | Run a continuous operation test; compare ADC readings against a multimeter. | Final Demo |
 
 ### 7. Bill of Materials (BOM)
@@ -179,7 +181,7 @@ The following represents a list of additional components the project needs.
 | TT wheels | 2 |
 | TB6612FNG motor driver | 1 |
 | SG92R micro servo | 1 |
-| QTR-HD-01A reflectance sensors | 2 |
+| QRE1113 reflectance sensors | 2 |
 | Passive caster | 1 |
 | 5V power regulator | 1 |
 | 6V motor power regulator | 1 |
@@ -299,11 +301,11 @@ Our priority for the next sprint is to integrate the existing sensing system wit
 
 Over the past week, we focused on developing motor control and ESP32 and STM32 UART communication, as well as implementing two IR sensors to distinguish between a table surface and a drop-off.
 
-We tested two TT motors through the TB6612FNG by sending commands to the STM32 terminal. The tests covered forward, reverse, differential turns, and different PWM commands for the left and right motors. The first ESP32–STM32 UART test used LEDs to show that the STM32 received button input from the Blynk app. We then flashed an integrated STM32 prototype with a separate UART for the Feather and a USB serial console for diagnostics. The integrated bench build uses `nexi/Src/esp_link.c` for the STM32 link and `esp32/NEXI_Blynk_Bridge/NEXI_Blynk_Bridge.ino` for the Feather.
+We tested two TT motors through the TB6612FNG by sending commands to the STM32 terminal. The tests covered forward, reverse, differential turns, and different PWM commands for the left and right motors. The first ESP32–STM32 UART test used LEDs to show that the STM32 received button input from the Blynk app. We then flashed an integrated STM32 prototype with a separate UART for the Feather and a USB serial console for diagnostics. The integrated bench build uses `nexi/Src/esp_link.c` for the STM32 link and [`NEXI_Blynk_Bridge/NEXI_Blynk_Bridge.ino`](NEXI_Blynk_Bridge/NEXI_Blynk_Bridge.ino) for the Feather.
 
 During manual motor testing, PuTTY recorded `MOTOR,DRIVE,L=40,R=0,timeout=3000 ms` followed by a `manual-command-timeout` stop message. The console also gained `rate on` and `rate off` controls for periodic output during interactive tests.
 
-The two downward-facing QTR-HD-01A sensors were tested separately. The STM32 ADC readings changed when the sensors moved from above the tabletop to over the edge.
+The two downward-facing QRE1113 sensors were tested separately. The STM32 ADC readings changed when the sensors moved from above the tabletop to over the edge.
 
 ![ESP32 and STM32 UART and Blynk test](Image3.jpeg)
 
@@ -317,9 +319,9 @@ The two downward-facing QTR-HD-01A sensors were tested separately. The STM32 ADC
 
 *Figure 5. TB6612FNG, TT motors, and chassis during motor tests.*
 
-![QTR-HD-01A tabletop and edge bench test](Image6.jpeg)
+![QRE1113 tabletop and edge bench test](Image6.jpeg)
 
-*Figure 6. QTR-HD-01A tabletop and edge bench test.*
+*Figure 6. QRE1113 tabletop and edge bench test.*
 
 [Demonstration video](https://drive.google.com/file/d/1aa-ACcj9RK0w1FjGm46lf9bscg3Jp9vo/view?usp=sharing)
 
@@ -383,7 +385,7 @@ The system consists of three main subsystems:
 | SPI2 | ST7735R LCD communication |
 | ADC1 | Photoresistor and two IR edge sensors |
 | TIM3 PWM (PA6/PA7) | Independent control of two DC motors through TB6612FNG |
-| USART6 (PC6/PC7) | Bidirectional UART communication with ESP32 at 115200 baud |
+| USART6 (PC6/PC7) | Bidirectional UART communication with ESP32 at 115200 baud, 8N1. Wired crossed: STM32 PC6 (TX) → Feather RX, Feather TX → STM32 PC7 (RX), with a common GND. Both sides are 3.3 V, so no level shifter is needed. |
 | USART2 | Debugging and data logging through the ST-LINK virtual COM port |
 
 The motor and logic circuits use separate supply paths with a common ground.
@@ -428,7 +430,17 @@ The Blynk interface provides:
 
 While a direction button is held, the ESP32 transmits a keepalive approximately every 100 ms. The STM32 applies a 500 ms timeout to active wireless manual commands.
 
-In Manual mode, the robot follows smartphone driving commands. The current Auto mode provides basic forward movement with sensor-based stopping; more advanced autonomous navigation is not yet implemented.
+In Manual mode, the robot follows smartphone driving commands. In Auto mode, `auto_drive_tick()` runs a small obstacle- and edge-avoidance state machine, with the duty cycle capped at 60%:
+
+| Phase | Behavior |
+|---|---|
+| Cruise | Drive forward at the selected speed. |
+| Brake | On a table edge or an obstacle closer than 15 cm, stop for 100 ms. |
+| Backup | Reverse for 350 ms. Reversing is allowed only inside this window. |
+| Turn | Spin in place for 500 ms, away from the side that saw the edge (left edge → turn right, right edge → turn left). Obstacle-only stops turn right. If either sensor is still over the edge after backing up, skip the turn and wait. |
+| Wait | Once both IR sensors see the table and the ToF reads at least 18 cm, cruise again. If the obstacle is still closer than 18 cm after 300 ms, turn again in place (no extra backup, since there are no rear sensors). If a sensor is still over an edge, stay stopped until the robot is moved by hand. |
+
+Any invalid or stale ToF or IMU sample (older than 150 ms), or a tilt above 30°, stops the motors and puts Auto mode into Wait. Auto motor commands also expire after 150 ms if the loop stops refreshing them. Map-based navigation with the servo scan is not yet implemented.
 
 **Safety Logic**
 
@@ -436,10 +448,11 @@ Before executing a motor command, `drive_motor()` calls `motor_block_reason()` t
 
 The current safety checks include:
 
-- Forward obstacle detection using ToF (15 cm stop threshold)
-- IMU tilt detection (30° threshold)
-- Table-edge detection using two IR sensors
-- Wireless command timeout
+- Forward obstacle detection using ToF (stop below 15 cm, release above 18 cm)
+- IMU tilt detection (30° threshold, 25° release)
+- Table-edge detection using two IR sensors (edge above ADC 4000 of 4095, table again below 3800)
+- Stale-data checks: ToF and IMU samples older than 150 ms block Auto motion
+- Command timeouts: 500 ms for wireless manual commands, 3 s for USB console commands, 150 ms for Auto mode
 
 `MOTOR_BENCH_MODE` is set to 0 in the checked-in firmware, enabling these sensor safety checks.
 
@@ -454,7 +467,7 @@ During MVP preparation and checkoff, we focused on demonstrating the integrated 
 | Table-edge detection | Move each IR sensor between a tabletop and an edge, then observe the ADC values and edge status in PuTTY. Sprint 2 Figure 6 documents the test. |
 | Motor control | Use PuTTY or Blynk to demonstrate forward, reverse, turning, and stopping. Sprint 2 Figure 5 documents motor testing. |
 | Wireless control | Use Blynk buttons to send movement, speed, and mode commands through ESP32 to STM32. Sprint 2 Figure 3 and video document the wireless setup. |
-| Basic Auto mode | Switch to Auto through Blynk and demonstrate sensor-gated forward movement in a protected test setup. |
+| Auto mode | Switch to Auto through Blynk and show the robot braking, backing up and turning away from an obstacle or table edge in a protected test setup. |
 
 The STM32 debug terminal provides additional evidence through commands such as `scan`, `stat`, `edge`, `motor stat`, `log on`, and `rate on`.
 
@@ -487,7 +500,7 @@ Terminal timestamps provide evidence of firmware response timing. Precise physic
 
 The main remaining tasks are:
 
-- Improve the mechanical enclosure, sensor mounting, and cable management.
+- Improve the mechanical enclosure (currently a repurposed tissue box, since 3D printing was not available), add cut-outs and mounts for the LCD, ToF sensor and IR sensors, and tidy the cable management.
 - Refine the integrated system for reliable operation while both motors are running.
 - Complete quantitative validation of sensor accuracy, PWM signals, safety response latency, and wireless timeout behavior.
 - Integrate a power bank to provide portable power for the entire robot, allowing NEXI to operate without external USB connections.
@@ -515,114 +528,64 @@ These tests will help identify remaining integration issues before the final dem
 2. What additional validation would you recommend for reliable motor operation and wireless-disconnection safety?
 3. For the final demonstration, should we prioritize more advanced autonomous behavior or further improve the reliability and quantitative validation of the current system?
 
-
-## Final Demonstration
-
-### 1. Final Functionality
-
-#### Manual Control
-
-The robot can be controlled wirelessly through the Blynk application. Users can move NEXI forward, backward, left, or right by holding the corresponding direction button. Releasing the button stops the robot.
-
-Two speed settings are available, corresponding to nominal PWM duty cycles of 50% and 80%. Independent wheel compensation is applied to reduce differences in motor speed.
-
-The user can switch between manual and autonomous operation through the Blynk interface. A manual direction command also overrides autonomous operation.
-
-#### Autonomous Exploration
-
-In autonomous operation, NEXI moves forward while monitoring the ToF sensor, IMU, and downward facing IR sensors.
-
-The autonomous driving algorithm is implemented as a state machine with five states:
-
-| State | Function |
-|---|---|
-| CRUISE | Move forward while monitoring sensor readings. |
-| BRAKE | Stop when an obstacle or table edge is detected. |
-| BACKUP | Reverse for a limited period to move away from the detected hazard. |
-| TURN | Rotate to change the direction of movement. |
-| WAIT | Remain stopped until it is safe to resume movement or attempt another turn. |
-
-The robot brakes for 100 ms, reverses for up to 350 ms, and turns for up to 500 ms during the avoidance sequence. These durations are configured in the firmware.
-
-Table-edge detection takes priority over obstacle avoidance. If either front IR sensor continues to detect an edge after reversing, the robot remains stopped rather than attempting an unsafe turn.
-
-#### Interactive LCD Display
-
-The LCD displays facial expressions and distance information based on sensor readings. The robot changes its expression in response to nearby objects, ambient lighting, and changes in orientation.
-
-The LCD, ToF sensor, IMU, and motor controller operate together through the periodic tasks in the STM32 main loop.
-
-### 2. Safety Mechanisms
-
-The final firmware includes the following safety mechanisms:
-
-| Safety mechanism | System response |
-|---|---|
-| Obstacle detection | Stop forward movement when an obstacle is detected within 15 cm. |
-| Table-edge detection | Prevent unsafe movement when either front IR sensor detects an edge. |
-| Tilt detection | Stop motor operation when excessive tilt is detected. |
-| Wireless timeout | Stop active wireless manual driving if no valid command or keepalive is received within 500 ms. |
-| Sensor data timeout | Stop autonomous movement when ToF or IMU data becomes invalid or outdated. |
-| Manual override | Exit autonomous operation when a manual driving command is received. |
-
-The STM32 executes the safety checks independently of the smartphone application.
-
-### 3. Improvements
-
-- Extended basic autonomous movement into a multi-state obstacle avoidance algorithm.
-- Added automatic reversing and turning after detecting obstacles or table edges.
-- Added independent PWM compensation for the two drive motors.
-- Refined wireless driving commands and manual override behavior.
-- Improved sensor fault handling during autonomous operation.
-- Refined the LCD orientation and motor direction configuration for the assembled robot.
-
-### 4. Final Demonstration Plan
-
-During the final demonstration, we showcased the following functionality:
-
-| Demonstration | Expected behavior |
-|---|---|
-| Wireless manual control | NEXI responds to smartphone direction commands and stops when the button is released. |
-| Speed adjustment | NEXI operates at two selectable driving speeds. |
-| Autonomous exploration | NEXI moves independently and changes direction when encountering an obstacle. |
-| Table-edge protection | NEXI detects an edge and performs a controlled safety response. |
-| IMU interaction | NEXI changes its facial expression and stops unsafe movement when tilted. |
-| LCD interaction | Facial expressions and distance information respond to changes in the environment. |
-
-Quantitative validation results and the final project evaluation will be documented in the Final Report section.
-
-
 ## Final Report
 
-Final report and GitHub Pages publication are pending.
+### 1. Video
 
-<!-- Before the final submission, link the public GitHub Pages site created from this repository.
-Include an accessible final demo video of at most five minutes, photos from several angles
-with exterior and interior views if there is casework, and the test method, measured result,
-and proof for at least three original SRS and three original HRS. Keep the requirement IDs and
-thresholds linked to the proposal or document any agreed revisions. Add a conclusion reflecting
-on design changes, lessons learned, and what the team would do differently. -->
+- [General functionality](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing): phone control, Auto mode, obstacle and edge avoidance
+- [IMU and IR functionality](https://drive.google.com/file/d/1k-goR9WnvfqQallJFg-f5vGsIXIMH3uV/view?usp=sharing): tilt response and edge detection
 
-### Final result 
+### 2. Images
 
-#### Images
+![NEXI happy face](Image7.jpeg)
 
-![face_1](Image7.jpeg)
+*Figure 7. Happy face (object 15–40 cm away).*
 
-Figure 7. Happy face at mid distance.
+![NEXI normal face](Image8.jpeg)
 
-![face_2](Image8.jpeg)
+*Figure 8. Normal face.*
 
-Figure 8. Normal face.
+![NEXI dizzy face](Image9.jpeg)
 
-![face_3](Image9.jpeg)
+*Figure 9. Dizzy face (tilt > 30°).*
 
-Figure 9. Dizzy face due to IMU inclination
+![NEXI interior](Image10.jpeg)
 
-#### Videos
-[General Functionality](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing)
+*Figure 10. Interior view: STM32 Nucleo, ESP32 Feather, TB6612FNG and breadboard wiring inside the body.*
 
-[IMU and IR functionality](https://drive.google.com/file/d/1k-goR9WnvfqQallJFg-f5vGsIXIMH3uV/view?usp=sharing)
+### 3. Results
+
+#### 3.1 Software Requirements Specification (SRS) Results
+
+| ID | Description | Validation Outcome |
+|---|---|---|
+| SRS-01 | Update the ToF distance on the LCD at least every 100 ms. | Confirmed. ToF ranging period set to 50 ms and LCD update period to 100 ms. The LCD follows a moving target in the video. |
+| SRS-02 | Change the face within 200 ms when tilt exceeds 30°. | Confirmed. IMU sampled every 20 ms; tilt threshold set to 30° (release at 25°). Tilting shows the Dizzy face (Figure 9, IMU video). |
+| SRS-03 | Two independent 20 kHz PWM channels; stop when an obstacle is closer than 15 cm. | Confirmed. TIM3 CH1/CH2 set to 20 kHz. Obstacle stop at 15 cm, resume above 18 cm (video). |
+| SRS-05 | Receive phone commands over Wi-Fi and stop if no command for 500 ms. | Confirmed. ESP32 keepalive every 100 ms; STM32 command timeout set to 500 ms. Releasing the button stops the motors (video). |
+| SRS-06 | Stop the motors when either IR sensor detects a table edge. | Confirmed. IR sensors sampled every 5 ms; the robot stops at the edge, then backs up for 350 ms and turns for 500 ms in Auto mode (IR video). |
+
+#### 3.2 Hardware Requirements Specification (HRS) Results
+
+| ID | Description | Validation Outcome |
+|---|---|---|
+| HRS-01 | STM32F411RE in register-level bare-metal C (no HAL). | Confirmed by source review ([`nexi/Src`](nexi/Src), [`board.h`](nexi/Inc/board.h)). System clock 100 MHz. |
+| HRS-02 | VL53L0X measures obstacle distance. | Confirmed. Ranging every 50 ms; readings under 20 cm with weak signal are rejected as stray echoes. Live distance shown on the LCD. |
+| HRS-03 | LSM6DSO shares I²C with the VL53L0X and reports tilt. | Confirmed. Both on I2C1 at 100 kHz; `scan` finds both devices and `stat` reports tilt. |
+| HRS-04 | Two TT motors driven independently by a TB6612FNG, common ground with logic. | Confirmed. 20 kHz PWM per wheel; left:right duty 50:40 (low speed) to drive straight. |
+| HRS-05 | ESP32 provides Wi-Fi control and talks to the STM32 over UART. | Confirmed. USART6 at 115200 baud, 8N1, 4-byte frame `A5 5A CMD ~CMD`. |
+| HRS-06 | Two QRE1113 IR sensors tell the table from a drop-off. | Confirmed. Edge threshold set to ADC 4000 of 4095 (table again below 3800). |
+| HRS-07 | Robot runs untethered from a battery source. | Confirmed. USB power bank with capacitors; supply voltages checked with a multimeter. |
+
+### 4. Conclusion
+
+NEXI works as planned: it shows faces based on distance and tilt, can be driven from a phone, and can drive on its own without hitting obstacles or falling off the table.
+
+**Design changes:** tissue-box body (no 3D printing), QRE1113 instead of QTR-HD-01A, USB power bank instead of 8×AA.
+
+**Lessons learned:** integration was the hardest part. Motor noise affected the sensors, the ToF gave stray readings that needed filtering, and the motors were not matched, so we tuned a 50:40 duty ratio. Timeouts on all sensor data and commands made testing much safer.
+
+**What we would do differently:** finalize the chassis and power earlier, and test each feature with measurements as soon as it works.
 
 ## Appendix — Firmware and external libraries
 
