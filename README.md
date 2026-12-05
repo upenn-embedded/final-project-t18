@@ -526,6 +526,27 @@ and proof for at least three original SRS and three original HRS. Keep the requi
 thresholds linked to the proposal or document any agreed revisions. Add a conclusion reflecting
 on design changes, lessons learned, and what the team would do differently. -->
 
+### Final result 
+
+#### Images
+
+![face_1](Image7.jpeg)
+
+Figure 7. Happy face at mid distance.
+
+![face_2](Image8.jpeg)
+
+Figure 8. Normal face.
+
+![face_3](Image9.jpeg)
+
+Figure 9. Dizzy face due to IMU inclination
+
+#### Videos
+[General Functionality](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing)
+
+[IMU and IR functionality](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing)
+
 ## Appendix — Firmware and external libraries
 
 ### STM32 platform and lab reuse
