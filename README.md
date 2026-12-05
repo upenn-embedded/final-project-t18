@@ -555,37 +555,44 @@ These tests will help identify remaining integration issues before the final dem
 
 ### 3. Results
 
+
 #### 3.1 Software Requirements Specification (SRS) Results
 
 | ID | Description | Validation Outcome |
 |---|---|---|
-| SRS-01 | Update the ToF distance on the LCD at least every 100 ms. | Confirmed. ToF ranging period set to 50 ms and LCD update period to 100 ms. The LCD follows a moving target in the video. |
-| SRS-02 | Change the face within 200 ms when tilt exceeds 30°. | Confirmed. IMU sampled every 20 ms; tilt threshold set to 30° (release at 25°). Tilting shows the Dizzy face (Figure 9, IMU video). |
-| SRS-03 | Two independent 20 kHz PWM channels; stop when an obstacle is closer than 15 cm. | Confirmed. TIM3 CH1/CH2 set to 20 kHz. Obstacle stop at 15 cm, resume above 18 cm (video). |
-| SRS-05 | Receive phone commands over Wi-Fi and stop if no command for 500 ms. | Confirmed. ESP32 keepalive every 100 ms; STM32 command timeout set to 500 ms. Releasing the button stops the motors (video). |
-| SRS-06 | Stop the motors when either IR sensor detects a table edge. | Confirmed. IR sensors sampled every 5 ms; the robot stops at the edge, then backs up for 350 ms and turns for 500 ms in Auto mode (IR video). |
+| SRS-01 | Update the ToF distance on the LCD at least every 100 ms. | **Function demonstrated.** ToF ranging is configured for 50 ms and LCD updates for 100 ms. The video shows the displayed distance responding to a moving target. Actual update rates can be checked using `rate on` in the terminal; quantitative timing verification is not yet documented. |
+| SRS-02 | Change the LCD facial expression within 200 ms when ambient light changes or tilt exceeds 30°. | **Function demonstrated.** The IMU and light sensor are sampled every 20 ms. Tilting the robot changes the LCD to the Dizzy face (Figure 9 and IMU video). Response latency can be checked through the `EVT` and `FACE` timestamp logs in the terminal; measured latency values are not yet documented. |
+| SRS-03 | Generate two independent 20 kHz PWM signals and stop both motors within 100 ms when an obstacle is closer than 15 cm. | **Function demonstrated; timing verification pending.** TIM3 CH1/CH2 are configured for 20 kHz PWM, and obstacle-triggered stopping is shown in the video. The firmware uses 15 cm for stopping and 18 cm for restarting. PWM frequency and stopping latency still require measured results. |
+| SRS-04 | Sweep a servo-mounted ToF sensor across 180° and display a polar obstacle map within 3 s. | **Not implemented.** We prioritized integrated motor control, wireless communication, and sensor-based obstacle avoidance instead of servo scanning and mapping. |
+| SRS-05 | Receive smartphone commands through Wi-Fi and stop the motors if no valid command is received for 500 ms. | **Wireless control demonstrated.** The ESP32 sends keepalive frames approximately every 100 ms while driving, and the STM32 implements a 500 ms command timeout. Releasing a Blynk direction button stops the motors, as shown in the video. The actual disconnection-to-stop latency has not been quantitatively verified. |
+| SRS-06 | Stop the motors within 50 ms of detecting a table edge or after the battery remains below its threshold for 1 s. | **Partially achieved.** Both IR sensors detect table edges, and the robot responds with braking and basic avoidance behavior in Auto mode (IR video). Edge events and motor-stop timestamps can be examined in the terminal, but the 50 ms requirement has not been quantitatively verified. Battery low-voltage monitoring was not implemented. |
+
+
 
 #### 3.2 Hardware Requirements Specification (HRS) Results
 
 | ID | Description | Validation Outcome |
 |---|---|---|
-| HRS-01 | STM32F411RE in register-level bare-metal C (no HAL). | Confirmed by source review ([`nexi/Src`](nexi/Src), [`board.h`](nexi/Inc/board.h)). System clock 100 MHz. |
-| HRS-02 | VL53L0X measures obstacle distance. | Confirmed. Ranging every 50 ms; readings under 20 cm with weak signal are rejected as stray echoes. Live distance shown on the LCD. |
-| HRS-03 | LSM6DSO shares I²C with the VL53L0X and reports tilt. | Confirmed. Both on I2C1 at 100 kHz; `scan` finds both devices and `stat` reports tilt. |
-| HRS-04 | Two TT motors driven independently by a TB6612FNG, common ground with logic. | Confirmed. 20 kHz PWM per wheel; left:right duty 50:40 (low speed) to drive straight. |
-| HRS-05 | ESP32 provides Wi-Fi control and talks to the STM32 over UART. | Confirmed. USART6 at 115200 baud, 8N1, 4-byte frame `A5 5A CMD ~CMD`. |
-| HRS-06 | Two QRE1113 IR sensors tell the table from a drop-off. | Confirmed. Edge threshold set to ADC 4000 of 4095 (table again below 3800). |
-| HRS-07 | Robot runs untethered from a battery source. | Confirmed. USB power bank with capacitors; supply voltages checked with a multimeter. |
+| HRS-01 | STM32F411RE running register-level bare-metal C without HAL. | **Verified by source review.** The firmware directly configures GPIO, I²C, SPI, ADC, timers, and UART through CMSIS register definitions. See [`nexi/Src`](nexi/Src) and [`board.h`](nexi/Inc/board.h). |
+| HRS-02 | VL53L0X measures obstacles from 5–100 cm with an error within ±3 cm. | **Distance sensing demonstrated.** The ToF sensor provides live distance measurements on the LCD. The firmware also filters invalid readings. However, measurements against known reference distances have not been documented to establish the full range and ±3 cm accuracy requirement. |
+| HRS-03 | LSM6DSO shares I²C with VL53L0X and reports tilt within ±5° accuracy. | **Shared I²C operation demonstrated.** Both sensors communicate over I²C1 at 100 kHz. The terminal `scan` and `stat` commands can verify device detection and tilt readings. Quantitative comparison with reference angles is still needed to confirm ±5° accuracy. |
+| HRS-04 | Two independently controlled TT motors driven by TB6612FNG, with a separate motor supply and common ground. | **Functional operation demonstrated.** Two independent PWM channels control forward, reverse, and differential turning. To compensate for unequal wheel speeds, the final firmware uses a right-wheel PWM gain of 80%, giving a 50:40 left-to-right duty ratio at low speed. Motor supply ripple has not been quantitatively measured. |
+| HRS-05 | ESP32 provides Wi-Fi communication while STM32 executes the main application through UART. | **Verified by functional demonstration.** Blynk commands are transmitted through USART6 at 115200 baud using a four-byte command frame. The STM32 processes the commands and performs motor control and safety checks. |
+| HRS-06 | Two downward-facing QRE1113 IR sensors distinguish a tabletop from a drop-off greater than 3 cm. | **Qualitative edge detection demonstrated.** Both sensors provide analog ADC readings, with thresholds of 4000 for edge detection and 3800 for recovery. The IR video demonstrates table-edge detection. Quantitative threshold margins and the specified drop height have not been documented. |
+| HRS-07 | Originally specified an 8×AA battery supply with at least 45 minutes of operation and battery ADC accuracy within ±0.1 V. | **Design changed.** The final robot uses a USB power bank for portable operation, with supply voltages checked using a multimeter. The original battery configuration, 45-minute runtime requirement, and ADC battery-voltage measurement were not validated. |
+
+
 
 ### 4. Conclusion
 
-NEXI works as planned: it shows faces based on distance and tilt, can be driven from a phone, and can drive on its own without hitting obstacles or falling off the table.
+NEXI successfully integrates smartphone control, sensor-based LCD expressions, and basic autonomous obstacle and edge avoidance into one embedded system. The STM32 handles sensing, motor control, and safety checks, while the ESP32 provides wireless communication through Blynk. These core functions were demonstrated during our final project testing.
 
-**Design changes:** tissue-box body (no 3D printing), QRE1113 instead of QTR-HD-01A, USB power bank instead of 8×AA.
+**Design changes:** We used a repurposed tissue box for the enclosure instead of a 3D-printed chassis, replaced the originally planned IR sensors with QRE1113 modules, and adopted a USB power bank instead of an 8×AA battery pack. We also adjusted the motor PWM ratio to compensate for the difference in wheel speeds.
 
-**Lessons learned:** integration was the hardest part. Motor noise affected the sensors, the ToF gave stray readings that needed filtering, and the motors were not matched, so we tuned a 50:40 duty ratio. Timeouts on all sensor data and commands made testing much safer.
+**Lessons learned:** System integration was the most challenging part of the project. We encountered I²C communication problems, unreliable connections after changing the enclosure, occasional invalid ToF readings, and unequal motor speeds. Debugging each subsystem separately and using terminal logs helped us identify these issues. We also learned the importance of checking sensor validity and command timeouts before allowing motor movement.
 
-**What we would do differently:** finalize the chassis and power earlier, and test each feature with measurements as soon as it works.
+**What we would do differently:** We would finalize the mechanical design and power distribution earlier and perform quantitative validation throughout development. With more time, we would add wheel-speed feedback, improve autonomous navigation, and further test the reliability of the integrated system.
+
 
 ## Appendix — Firmware and external libraries
 
