@@ -594,7 +594,7 @@ NEXI successfully integrates smartphone control, sensor-based LCD expressions, a
 
 **Lessons learned:** System integration was the most challenging part of the project. We encountered I²C communication problems, unreliable connections after changing the enclosure, occasional invalid ToF readings, and unequal motor speeds. Debugging each subsystem separately and using terminal logs helped us identify these issues. We also learned the importance of checking sensor validity and command timeouts before allowing motor movement. 
 
-**What we would do differently:** We would finalize the mechanical design and power distribution earlier and perform quantitative validation throughout development. With more time, we would add wheel-speed feedback, improve autonomous navigation, and further test the reliability of the integrated system. Also, to put the motors at the front of the chassis and the caster wheel at the back would have improved Nexi's mobility.
+**What we would do differently:** We would finalize the mechanical design and power distribution earlier and perform quantitative validation throughout development. With more time, we would add wheel-speed feedback, improve autonomous navigation, and further test the reliability of the integrated system. Additionally, positioning the motors at the front of the chassis and the caster wheel at the rear would have enhanced NEXI's mobility.
 
 In the future, NEXI can be improved by including a servo motor for the ToF sensor, interactive LEDs, and a buzzer for sound effects. It can also have a 3D-printed casing. With further testing and debugging, the system can become more reliable and fully act as an interactive companion.
 
