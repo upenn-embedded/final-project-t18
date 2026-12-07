@@ -1,0 +1,15 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081321"><meta name="description" content="Complete NEXI engineering documentation: proposal, sprint reviews, MVP, final report, SRS/HRS results and external library appendix."><title>NEXI — Full Project Documentation</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/css/style.css"><script src="assets/js/report.js" defer></script></head>
+<body class="report-page"><a class="skip" href="#report-content">Skip to report</a><header class="site-header"><a class="wordmark" href="./">NEXI<span class="brand-dot"></span></a><nav aria-label="Report navigation"><a href="./">← Project</a><a href="#final-report">Final report</a><a href="https://github.com/upenn-embedded/final-project-t18">GitHub ↗</a></nav><span class="header-meta">ENGINEERING DOCUMENTATION</span></header>
+<div class="report-banner"><p class="eyebrow">TEAM 18 / ESE5190 / FALL 2026</p><h1>The complete<br><em>project record.</em></h1><p>From the first proposal to the final prototype. All chapters below are rendered directly from the repository README at build time.</p><div class="report-actions"><a class="button primary" href="#final-report">Jump to Final Report ↓</a><a class="button outline" href="README.md">Original README ↗</a><button class="button outline" id="print-report">Print / Save PDF</button></div><p class="source-note">Historical plans and results are preserved as written, including the original team name and requirement numbering. For current-source differences and evidence limits, see the <a href="index.html#validation">validation overview</a>.</p></div>
+<div class="report-layout"><aside class="report-toc"><strong>ON THIS PAGE</strong><nav id="report-toc" aria-label="Documentation chapters"><a href="#final-project-proposal">Proposal</a><a href="#sprint-review-1">Sprint Review #1</a><a href="#sprint-review-2">Sprint Review #2</a><a href="#mvp-demo">MVP Demo</a><a href="#final-report">Final Report</a><a href="#appendix--firmware-and-external-libraries">Appendix</a><a href="#references">References</a></nav></aside><main id="report-content" class="report-content">
+{% capture project_readme %}{% include_relative README.md %}{% endcapture %}
+{{ project_readme
+  | remove: '![Frequency and PWM Duty Cycle Reading](pwmDC.png)'
+  | remove: '*Figure 11. Oscilloscope reading of 20kHz frequency PWM and 50% Duty Cycle for one motor*'
+  | remove: ' (Figure 11)'
+  | markdownify }}
+</main></div><footer class="site-footer"><div><a class="wordmark" href="./">NEXI<span class="brand-dot"></span></a><p>Team 18 · 404 Brain Not Found</p></div><p>University of Pennsylvania<br>ESE5190 Smart Devices · Fall 2026</p><div><a href="index.html#validation">Evidence & evaluation ↗</a><a href="./">Back to project ↗</a></div></footer></body></html>

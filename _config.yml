@@ -1,0 +1,21 @@
+title: NEXI — Team 18
+description: A smart interactive companion robot, built at Penn.
+url: https://upenn-embedded.github.io
+baseurl: /final-project-t18
+markdown: kramdown
+kramdown:
+  input: GFM
+exclude:
+  - nexi
+  - NEXI_Blynk_Bridge
+  - STM_UART
+  - NEXI_Blynk_Bridge.ino
+  - Nexi_ESP32_code.ino
+  - uart_STM32andESP32_test.c
+  - debug.log
+  - README.html
+  - README.pdf
+  - scripts
+  - tmp
+  - WEBSITE.md
+  - WEBSITE-TESTS.md
