@@ -533,7 +533,8 @@ These tests will help identify remaining integration issues before the final dem
 ### 1. Videos
 
 - [General functionality (Demo)](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing): phone control, Auto mode, obstacle and edge avoidance
-- [IMU and IR functionality](https://drive.google.com/file/d/1k-goR9WnvfqQallJFg-f5vGsIXIMH3uV/view?usp=sharing): tilt response and edge detection
+- [IR functionality](https://drive.google.com/file/d/1k-goR9WnvfqQallJFg-f5vGsIXIMH3uV/view?usp=sharing): Edge detection
+- [IMU functionality](https://drive.google.com/file/d/16EWpB_-cWzklqKfyWm_pgLIdERBI7c8D/view?usp=sharing): Tilt response
 - [ToF and distance readings](https://drive.google.com/file/d/1XVlxjJ3mYqbUiLzGSWq32W3P2WBvRR4f/view?usp=sharing): ToF distance readings reported in LCD screen
 
 
