@@ -530,10 +530,12 @@ These tests will help identify remaining integration issues before the final dem
 
 ## Final Report
 
-### 1. Video
+### 1. Videos
 
-- [General functionality](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing): phone control, Auto mode, obstacle and edge avoidance
+- [General functionality (Demo)](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing): phone control, Auto mode, obstacle and edge avoidance
 - [IMU and IR functionality](https://drive.google.com/file/d/1k-goR9WnvfqQallJFg-f5vGsIXIMH3uV/view?usp=sharing): tilt response and edge detection
+- [ToF and distance readings](https://drive.google.com/file/d/1XVlxjJ3mYqbUiLzGSWq32W3P2WBvRR4f/view?usp=sharing): ToF distance readings reported in LCD screen
+
 
 ### 2. Images
 
@@ -560,7 +562,7 @@ These tests will help identify remaining integration issues before the final dem
 
 | ID | Description | Validation Outcome |
 |---|---|---|
-| SRS-01 | Update the ToF distance on the LCD at least every 100 ms. | Confirmed. ToF ranging period set to 50 ms and LCD update period to 100 ms. The LCD follows a moving target in the video. |
+| SRS-01 | Update the ToF distance on the LCD at least every 100 ms. | Confirmed. ToF ranging period set to 50 ms and LCD update period to 100 ms. The LCD follows a moving target in the video (ToF video). |
 | SRS-02 | Change the face within 200 ms when tilt exceeds 30°. | Confirmed. IMU sampled every 20 ms; tilt threshold set to 30° (release at 25°). Tilting shows the Dizzy face (Figure 9, IMU video). |
 | SRS-03 | Two independent 20 kHz PWM channels; stop when an obstacle is closer than 15 cm. | Confirmed. TIM3 CH1/CH2 set to 20 kHz. Obstacle stop at 15 cm, resume above 18 cm (video). |
 | SRS-04 | Receive phone commands over Wi-Fi and stop if no command for 500 ms. | Confirmed. ESP32 keepalive every 100 ms; STM32 command timeout set to 500 ms. Releasing the button stops the motors (video). |
@@ -573,14 +575,16 @@ These tests will help identify remaining integration issues before the final dem
 | ID | Description | Validation Outcome |
 |---|---|---|
 | HRS-01 | STM32F411RE in register-level bare-metal C (no HAL). | Confirmed by source review ([`nexi/Src`](nexi/Src), [`board.h`](nexi/Inc/board.h)). System clock 100 MHz. |
-| HRS-02 | VL53L0X measures obstacle distance. | Confirmed. Ranging every 50 ms; readings under 20 cm with weak signal are rejected as stray echoes. Live distance shown on the LCD. |
+| HRS-02 | VL53L0X measures obstacle distance. | Confirmed. Ranging every 50 ms; readings under 20 cm with weak signal are rejected as stray echoes. Live distance shown on the LCD (ToF video). |
 | HRS-03 | LSM6DSO shares I²C with the VL53L0X and reports tilt. | Confirmed. Both on I2C1 at 100 kHz; `scan` finds both devices and `stat` reports tilt. |
-| HRS-04 | Two TT motors driven independently by a TB6612FNG, common ground with logic. | Confirmed. 20 kHz PWM per wheel; left:right duty 50:40 (low speed) to drive straight. |
+| HRS-04 | Two TT motors driven independently by a TB6612FNG, common ground with logic. | Confirmed. 20 kHz PWM per wheel; left:right duty 50:40 (low speed) to drive straight (Figure 11). |
 | HRS-05 | ESP32 provides Wi-Fi control and talks to the STM32 over UART. | Confirmed. USART6 at 115200 baud, 8N1, 4-byte frame `A5 5A CMD ~CMD`. |
 | HRS-06 | Two QRE1113 IR sensors tell the table from a drop-off. | Confirmed. Edge threshold set to ADC 4000 of 4095 (table again below 3800). |
 | HRS-07 | Robot runs untethered from a battery source. | Confirmed. USB power bank with capacitors; supply voltages checked with a multimeter. |
 
+![Frequency and PWM Duty Cycle Reading](pwmDC.png)
 
+*Figure 11. Oscilloscope reading of 20kHz frequency PWM and 50% Duty Cycle for one motor*
 
 ### 4. Conclusion
 
