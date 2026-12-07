@@ -564,8 +564,8 @@ These tests will help identify remaining integration issues before the final dem
 |---|---|---|
 | SRS-01 | Update the ToF distance on the LCD at least every 100 ms. | Confirmed. ToF ranging period set to 50 ms and LCD update period to 100 ms. The LCD follows a moving target in the video (ToF video). |
 | SRS-02 | Change the face within 200 ms when tilt exceeds 30°. | Confirmed. IMU sampled every 20 ms; tilt threshold set to 30° (release at 25°). Tilting shows the Dizzy face (Figure 9, IMU video). |
-| SRS-03 | Two independent 20 kHz PWM channels; stop when an obstacle is closer than 15 cm. | Confirmed. TIM3 CH1/CH2 set to 20 kHz. Obstacle stop at 15 cm, resume above 18 cm (video). |
-| SRS-04 | Receive phone commands over Wi-Fi and stop if no command for 500 ms. | Confirmed. ESP32 keepalive every 100 ms; STM32 command timeout set to 500 ms. Releasing the button stops the motors (video). |
+| SRS-03 | Two independent 20 kHz PWM channels; stop when an obstacle is closer than 15 cm. | Confirmed. TIM3 CH1/CH2 set to 20 kHz. Obstacle stop at 15 cm, resume above 18 cm (demo video). |
+| SRS-04 | Receive phone commands over Wi-Fi and stop if no command for 500 ms. | Confirmed. ESP32 keepalive every 100 ms; STM32 command timeout set to 500 ms. Releasing the button stops the motors (demo video). |
 | SRS-05 | Stop the motors when either IR sensor detects a table edge. | Confirmed. IR sensors sampled every 5 ms; the robot stops at the edge, then backs up for 350 ms and turns for 500 ms in Auto mode (IR video). |
 
 
@@ -590,11 +590,13 @@ These tests will help identify remaining integration issues before the final dem
 
 NEXI successfully integrates smartphone control, sensor-based LCD expressions, and basic autonomous obstacle and edge avoidance into one embedded system. The STM32 handles sensing, motor control, and safety checks, while the ESP32 provides wireless communication through Blynk. These core functions were demonstrated during our final project testing.
 
-**Design changes:** We used a repurposed tissue box for the enclosure instead of a 3D-printed chassis, replaced the originally planned IR sensors with QRE1113 modules, and adopted a USB power bank instead of an 8×AA battery pack. We also adjusted the motor PWM ratio to compensate for the difference in wheel speeds.
+**Design changes:** We used a repurposed tissue box, and a paper box afterwards, for the enclosure instead of a 3D-printed chassis, replaced the originally planned IR sensors with QRE1113 modules, and adopted a USB power bank instead of an 8×AA battery pack. We also adjusted the motor PWM ratio to compensate for the difference in wheel speeds. While working on the project, we also decided not to mount the ToF on a servo motor. We did this to save time.
 
-**Lessons learned:** System integration was the most challenging part of the project. We encountered I²C communication problems, unreliable connections after changing the enclosure, occasional invalid ToF readings, and unequal motor speeds. Debugging each subsystem separately and using terminal logs helped us identify these issues. We also learned the importance of checking sensor validity and command timeouts before allowing motor movement.
+**Lessons learned:** System integration was the most challenging part of the project. We encountered I²C communication problems, unreliable connections after changing the enclosure, occasional invalid ToF readings, and unequal motor speeds. Debugging each subsystem separately and using terminal logs helped us identify these issues. We also learned the importance of checking sensor validity and command timeouts before allowing motor movement. 
 
-**What we would do differently:** We would finalize the mechanical design and power distribution earlier and perform quantitative validation throughout development. With more time, we would add wheel-speed feedback, improve autonomous navigation, and further test the reliability of the integrated system.
+**What we would do differently:** We would finalize the mechanical design and power distribution earlier and perform quantitative validation throughout development. With more time, we would add wheel-speed feedback, improve autonomous navigation, and further test the reliability of the integrated system. Also, to put the motors at the front of the chassis and the caster wheel at the back would have improved Nexi's mobility.
+
+In the future, NEXI can be improved by including a servo motor for the ToF sensor, interactive LEDs, and a buzzer for sound effects. It can also have a 3D-printed casing. With further testing and debugging, the system can become more reliable and fully act as an interactive companion.
 
 
 ## Appendix — Firmware and external libraries
