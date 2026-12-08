@@ -528,6 +528,8 @@ These tests will help identify remaining integration issues before the final dem
 
 ## Final Report
 
+[Visit the NEXI project website](https://upenn-embedded.github.io/final-project-t18/)
+
 ### 1. Videos
 
 - [General functionality (Demo)](https://drive.google.com/file/d/1V6a49H3zdtaqTIGLdWkYuzAlDnuJ7QMd/view?usp=sharing): phone control, Auto mode, obstacle and edge avoidance
