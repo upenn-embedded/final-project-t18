@@ -579,9 +579,6 @@ These tests will help identify remaining integration issues before the final dem
 | HRS-06 | Two QRE1113 IR sensors tell the table from a drop-off.                       | Confirmed. Edge threshold set to ADC 4000 of 4095 (table again below 3800).                                                                     |
 | HRS-07 | Robot runs untethered from a battery source.                                 | Confirmed. USB power bank with capacitors; supply voltages checked with a multimeter.                                                           |
 
-![Frequency and PWM Duty Cycle Reading](pwmDC.png)
-
-*Figure 11. Oscilloscope reading of 20kHz frequency PWM and 50% Duty Cycle for one motor*
 
 ### 4. Conclusion
 
