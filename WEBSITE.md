@@ -61,7 +61,7 @@ All project photography and Google Drive video IDs come from the current README.
 
 The user-requested portfolio team name is **404 Brain Not Found**; the preserved README says **404 Not Found**. Confirm the final public naming with the team without silently editing the README.
 
-The original Proposal numbers wireless control as SRS-05 and edge/low-voltage safety as SRS-06. The Final Report reuses SRS-04 / SRS-05 for those functions. The homepage explicitly maps to the Proposal IDs and omits the unbuilt scan/map requirement. It also distinguishes source configuration, demonstrations, measured evidence and missing validation.
+The original Proposal numbers wireless control as SRS-05 and edge/low-voltage safety as SRS-06. The Final Report reuses SRS-04 / SRS-05 for those functions. The homepage and rendered report use the Final Report IDs and omits the unbuilt scan/map requirement. It also distinguishes source configuration, demonstrations, measured evidence and missing validation.
 
 The checked-in firmware is authoritative where historical MVP prose differs: low/high manual commands are 50% / 80%, Auto is capped at 50%, and the right-wheel gain is 80%. The MVP prose still describes 60%. Future source changes require updating the homepage's engineering summaries and evidence table; report body changes need only a README update by the team.
 

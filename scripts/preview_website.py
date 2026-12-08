@@ -22,6 +22,12 @@ def render_report():
     except ImportError:
         raise RuntimeError('Report preview requires mistune: python -m pip install mistune')
     source = (ROOT / 'README.md').read_text(encoding='utf-8')
+    history, heading, final_report = source.partition('## Final Report')
+    history = ''.join(
+        line.replace('SRS-05', 'SRS-04').replace('SRS-06', 'SRS-05')
+        for line in history.splitlines(keepends=True) if '| SRS-04 |' not in line
+    )
+    source = history + heading + final_report
     template = (ROOT / 'report.html').read_text(encoding='utf-8')
     expression = re.search(r'{{\s*project_readme\b.*?\|\s*markdownify\s*}}', template, re.S).group()
     for omitted in re.findall(r"\|\s*remove:\s*'([^']*)'", expression):
@@ -42,7 +48,8 @@ def render_report():
         return f'<h{level} id="{slug + ("-" + str(count) if count else "")}">{text}</h{level}>'
     rendered = re.sub(r'<h([1-6])>(.*?)</h\1>', heading, rendered)
     template = re.sub(r'^---\r?\n.*?\r?\n---\r?\n', '', template, count=1, flags=re.S)
-    template = template.replace('{% capture project_readme %}{% include_relative README.md %}{% endcapture %}', '')
+    start = template.index('{% capture original_readme %}')
+    template = template[:start] + template[template.index(expression, start):]
     template = template.replace(expression, rendered)
     return template.encode('utf-8')
 
