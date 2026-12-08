@@ -57,11 +57,11 @@ After deployment, inspect the existing Pages build result and open https://upenn
 
 ## Content provenance and maintenance
 
-All project photography and Google Drive video IDs come from the current README. No synthetic project photography is used. The homepage explains the final implementation; proposal diagrams are labeled historical. The report retains all README content, section structure, original team name, numbering and historical plans.
+All project photography and Google Drive video IDs come from the current README. No synthetic project photography is used. The homepage explains the final implementation; proposal diagrams are labeled historical. The report reuses the README chapters with website-specific omissions and team corrections.
 
 The user-requested portfolio team name is **404 Brain Not Found**; the preserved README says **404 Not Found**. Confirm the final public naming with the team without silently editing the README.
 
-The original Proposal numbers wireless control as SRS-05 and edge/low-voltage safety as SRS-06. The Final Report reuses SRS-04 / SRS-05 for those functions. The homepage explicitly maps to the Proposal IDs and retains the omitted scan/map requirement. It also distinguishes source configuration, demonstrations, measured evidence and missing validation.
+The original Proposal numbers wireless control as SRS-05 and edge/low-voltage safety as SRS-06. The Final Report reuses SRS-04 / SRS-05 for those functions. The homepage explicitly maps to the Proposal IDs and omits the unbuilt scan/map requirement. It also distinguishes source configuration, demonstrations, measured evidence and missing validation.
 
 The checked-in firmware is authoritative where historical MVP prose differs: low/high manual commands are 50% / 80%, Auto is capped at 50%, and the right-wheel gain is 80%. The MVP prose still describes 60%. Future source changes require updating the homepage's engineering summaries and evidence table; report body changes need only a README update by the team.
 

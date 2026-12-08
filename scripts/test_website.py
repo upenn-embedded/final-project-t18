@@ -44,10 +44,10 @@ with sync_playwright() as p:
     page.on('console', lambda message: errors.append(message.text) if message.type == 'error' else None)
     page.goto(BASE, wait_until='networkidle')
     check('Home title', page.title().startswith('NEXI'))
-    check('13 original requirements', page.locator('#validation-rows tr').count() == 13)
+    check('12 project requirements', page.locator('#validation-rows tr').count() == 12)
     check('Desktop home images load', not check_images(page))
     check('Desktop no page overflow', page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
-    for key in ['stm', 'esp', 'tof', 'imu', 'ir', 'light', 'lcd', 'driver', 'motors']:
+    for key in ['stm', 'esp', 'tof', 'imu', 'ir', 'lcd', 'driver', 'motors']:
         page.locator(f'[data-module="{key}"]').click()
         check('Architecture module ' + key, page.locator(f'[data-module="{key}"]').get_attribute('aria-pressed') == 'true')
         check('Architecture source ' + key, page.locator('#module-source').get_attribute('href').startswith('https://github.com/upenn-embedded/final-project-t18/'))
@@ -56,7 +56,7 @@ with sync_playwright() as p:
         page.locator(f'[data-state="{index}"]').click()
         check('State phase ' + str(index), page.locator(f'[data-state="{index}"]').get_attribute('aria-pressed') == 'true')
     page.locator('[data-state="0"]').click()
-    for group, count in [('SRS', 6), ('HRS', 7), ('all', 13)]:
+    for group, count in [('SRS', 5), ('HRS', 7), ('all', 12)]:
         page.locator(f'[data-filter="{group}"]').click()
         check('Validation filter ' + group, page.locator('#validation-rows tr:visible').count() == count)
     page.locator('[data-lightbox]').first.click()

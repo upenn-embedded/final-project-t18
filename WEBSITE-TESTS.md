@@ -9,8 +9,8 @@ Desktop (1440 × 1000), tablet (768 × 1024), mobile (390 × 844) and narrow mob
 Checks cover:
 
 - Home and full report images load; no page-level horizontal overflow at tested widths. Wide tables scroll within their own regions.
-- Nine architecture modules expose descriptions and source links; five Auto phases expose the corresponding behavior.
-- SRS / HRS / all filters show 6 / 7 / 13 original requirements.
+- Eight architecture modules expose descriptions and source links; five Auto phases expose the corresponding behavior.
+- SRS / HRS / all filters show 5 / 7 / 12 project requirements.
 - Gallery opens, changes photos with arrow keys, closes with Escape and restores focus. The interior image enlarges; proposal diagrams expand.
 - Mobile menu opens, follows the selected navigation and closes.
 - Local homepage destinations, cross-page report anchors and generated report directory links resolve.
@@ -38,7 +38,7 @@ Implemented website coverage:
 | Complete documentation | README included directly in `report.html` | Native Pages build after publishing |
 | Final product video | Four existing final-demo links, lazy-loaded Drive player and fallback | Access, main video ≤5 minutes, audio and visual quality |
 | Exterior/interior imagery | Final Figures 7–10, gallery and interior section | None identified for local display |
-| Software validation | All six Proposal SRS IDs, status, evidence and limitations | Missing latency/rate measurements; servo scan omitted; low-voltage protection absent |
+| Software validation | Five Proposal SRS IDs, status, evidence and limitations | Missing latency/rate measurements; servo scan omitted; low-voltage protection absent |
 | Hardware validation | All seven HRS IDs, scope capture, source review and video references | Missing sensor accuracy datasets, ripple, drop height, runtime and battery ADC validation |
 | Reflection | Achievements, design changes, challenges, lessons and future work | Team review of wording |
 | External library appendix | Full original appendix in internal report | Team confirms explanation meets instructor expectations |

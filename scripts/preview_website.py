@@ -26,6 +26,8 @@ def render_report():
     expression = re.search(r'{{\s*project_readme\b.*?\|\s*markdownify\s*}}', template, re.S).group()
     for omitted in re.findall(r"\|\s*remove:\s*'([^']*)'", expression):
         source = source.replace(omitted, '')
+    for old, new in re.findall(r"\|\s*replace:\s*'([^']*)',\s*'([^']*)'", expression):
+        source = source.replace(old, new)
     if hasattr(mistune, 'create_markdown'):
         rendered = mistune.create_markdown(escape=False, plugins=['table', 'strikethrough'])(source)
     else:
